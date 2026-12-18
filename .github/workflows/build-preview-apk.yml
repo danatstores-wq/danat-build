@@ -65,7 +65,7 @@ jobs:
 
       - name: Verify Android keystore credentials
         run: |
-          keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD
+          keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
