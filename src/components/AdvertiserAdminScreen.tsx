@@ -1,16 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Timestamp, addDoc, collection, getDocs, orderBy, query, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
 import { auth } from '../firebase';
-import { db } from '../firestore';
 
 type Lang = 'en' | 'ar' | 'fr';
-type Campaign = { id: string; countryCode: string; advertiserName: string; imageUrl: string; clickUrl: string; startsAt: Date; endsAt: Date; active: boolean; displayDurationSeconds: number };
-const countries = ['LB', 'AE', 'SA', 'QA', 'KW', 'OM', 'BH', 'EG', 'IQ'];
-const MAX_BANNER_BYTES = 5 * 1024 * 1024;
+type Campaign = {
+  id: string;
+  countryCode: string;
+  advertiserName: string;
+  mediaType: 'image';
+  mediaUrl: string;
+  destinationUrl: string;
+  startsAt: string;
+  endsAt: string;
+  status: 'active' | 'paused';
+  displayDurationSeconds: number;
+};
 
-export default function AdvertiserAdminScreen({ language, theme, onBack }: { language: Lang; theme: 'dark' | 'light'; onBack: () => void }) {
+const WORKER = 'https://danat-media-worker.danatstores.workers.dev';
+const APP_ID = 'danat-build';
+const countries = ['LB', 'AE', 'SA', 'QA', 'KW', 'OM', 'BH', 'EG', 'IQ'];
+const MAX_BANNER_BYTES = 8 * 1024 * 1024;
+
+export default function AdvertiserAdminScreen({ language, theme, onBack }: {
+  language: Lang; theme: 'dark' | 'light'; onBack: () => void;
+}) {
   const [items, setItems] = useState<Campaign[]>([]);
   const [countryCode, setCountryCode] = useState('KW');
   const [advertiserName, setAdvertiserName] = useState('');
@@ -21,57 +35,77 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: { lan
   const [endsAt, setEndsAt] = useState(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [loading, setLoading] = useState(true);
+
   const t = (en: string, a: string, fr: string) => language === 'ar' ? a : language === 'fr' ? fr : en;
-  const load = async () => {
-    const result = await getDocs(query(collection(db, 'directAdCampaigns'), orderBy('createdAt', 'desc')));
-    setItems(result.docs.map(item => {
-      const d = item.data();
-      return { id: item.id, countryCode: d.countryCode, advertiserName: d.advertiserName, imageUrl: d.imageUrl, clickUrl: d.clickUrl, startsAt: d.startsAt.toDate(), endsAt: d.endsAt.toDate(), active: d.active, displayDurationSeconds: Number(d.displayDurationSeconds) || 6 };
-    }));
+  const getToken = async () => {
+    const user = auth.currentUser;
+    if (!user || user.email?.trim().toLowerCase() !== 'danatstores@gmail.com') {
+      throw new Error('Sign in with danatstores@gmail.com to manage sponsored ads.');
+    }
+    return user.getIdToken(true);
   };
-  useEffect(() => { load().catch(error => console.warn('Could not load direct ad campaigns:', error)); }, []);
+
+  const request = async (path: string, init: RequestInit = {}) => {
+    const response = await fetch(WORKER + path, init);
+    const result = await response.json().catch(() => ({} as any));
+    if (!response.ok) throw new Error(result.error || `Advertising service returned HTTP ${response.status}`);
+    return result;
+  };
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const token = await getToken();
+      const result = await request(`/v1/${APP_ID}/admin/campaigns`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setItems(Array.isArray(result.campaigns) ? result.campaigns : []);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert('Could not load campaigns', message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void load(); }, []);
+
   const field = (label: string, value: string, set: (v: string) => void, placeholder: string) => (
     <View style={{ marginTop: 10 }}>
       <Text style={{ color: '#E9B85D', fontWeight: '800', marginBottom: 5 }}>{label}</Text>
-      <TextInput value={value} onChangeText={set} placeholder={placeholder} placeholderTextColor="#888" autoCapitalize="none" style={{ color: '#fff', backgroundColor: '#252b32', borderRadius: 9, borderWidth: 1, borderColor: '#655235', padding: 11 }} />
+      <TextInput value={value} onChangeText={set} placeholder={placeholder} placeholderTextColor="#888"
+        autoCapitalize="none" style={{ color: '#fff', backgroundColor: '#252b32', borderRadius: 9,
+        borderWidth: 1, borderColor: '#655235', padding: 11 }} />
     </View>
   );
+
   const processBannerFile = async (file: Blob, mimeType: string, fileName = 'banner') => {
     try {
-      if (file.size > MAX_BANNER_BYTES) {
-        const message = t('Choose an image smaller than 5 MB.', 'اختر صورة أصغر من 5 ميغابايت.', 'Choisissez une image de moins de 5 Mo.');
-        if (Platform.OS === 'web') window.alert(message);
-        else Alert.alert(t('Image too large', 'الصورة كبيرة جداً', 'Image trop volumineuse'), message);
-        return;
+      if (file.size < 1 || file.size > MAX_BANNER_BYTES) {
+        throw new Error(t('Choose an image smaller than 8 MB.', 'اختر صورة أصغر من 8 ميغابايت.', 'Choisissez une image de moins de 8 Mo.'));
       }
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
-        const message = t('Please choose a JPG, PNG or WebP image.', 'اختر صورة JPG أو PNG أو WebP.', 'Choisissez une image JPG, PNG ou WebP.');
-        if (Platform.OS === 'web') window.alert(message);
-        else Alert.alert(t('Unsupported image', 'صيغة الصورة غير مدعومة', 'Format non pris en charge'), message);
-        return;
+      if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mimeType)) {
+        throw new Error(t('Choose a JPG, PNG, WebP or GIF image.', 'اختر صورة JPG أو PNG أو WebP أو GIF.', 'Choisissez une image JPG, PNG, WebP ou GIF.'));
       }
-      const user = auth.currentUser;
-      if (!user) throw new Error('Please sign in again before uploading.');
       setUploading(true);
-      const idToken = await user.getIdToken();
-      const form = new FormData();
-      form.append('banner', file, fileName || 'banner');
-      const response = await fetch('https://danatstore.com/danat-build-banners/upload.php', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${idToken}` },
-        body: form,
+      const token = await getToken();
+      const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1];
+      const safeName = fileName.replace(/[^A-Za-z0-9._-]/g, '-').slice(-48) || 'banner';
+      const objectKey = `ads/${countryCode}/banner-${Date.now()}-${safeName}.${extension}`;
+      const result = await request(`/v1/${APP_ID}/objects/${objectKey}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': mimeType },
+        body: file,
       });
-      const result = await response.json().catch(() => ({} as any));
-      if (!response.ok || typeof result.imageUrl !== 'string') {
-        throw new Error(result.error || `Upload service returned HTTP ${response.status}.`);
-      }
-      setImageUrl(result.imageUrl);
-      const message = t('Your banner is ready to use in this campaign.', 'أصبحت الصورة جاهزة للاستخدام في الحملة.', 'Votre bannière est prête pour cette campagne.');
+      setImageUrl(result.url);
+      const message = t('Banner uploaded to shared R2 storage.', 'تم رفع الإعلان إلى مساحة R2 المشتركة.', 'Bannière téléversée dans le stockage R2 partagé.');
       if (Platform.OS === 'web') window.alert(message);
       else Alert.alert(t('Banner uploaded', 'تم رفع الإعلان', 'Bannière envoyée'), message);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (Platform.OS === 'web') window.alert(`${t('Upload failed', 'فشل رفع الصورة', 'Échec du téléversement')}: ${message}`);
+      if (Platform.OS === 'web') window.alert(message);
       else Alert.alert(t('Upload failed', 'فشل رفع الصورة', 'Échec du téléversement'), message);
     } finally {
       setUploading(false);
@@ -80,11 +114,9 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: { lan
 
   const uploadBanner = async () => {
     if (Platform.OS === 'web') {
-      // Use the browser's native file chooser on the website. The chooser must be
-      // opened synchronously from the user's click so popup protections allow it.
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = 'image/jpeg,image/png,image/webp';
+      input.accept = 'image/jpeg,image/png,image/webp,image/gif';
       input.style.display = 'none';
       input.onchange = () => {
         const file = input.files?.[0];
@@ -111,61 +143,155 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: { lan
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (Platform.OS === 'web') window.alert(message);
-      else Alert.alert(t('Upload failed', 'فشل رفع الصورة', 'Échec du téléversement'), message);
+      else Alert.alert('Upload failed', message);
     }
   };
+
+  const saveManifest = async (updated: Campaign[]) => {
+    const token = await getToken();
+    await request(`/v1/${APP_ID}/admin/campaigns`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version: 1, campaigns: updated }),
+    });
+    setItems(updated);
+  };
+
   const save = async () => {
-    const start = new Date(startsAt + 'T00:00:00');
-    const end = new Date(endsAt + 'T23:59:59');
-    if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl) || !/^https:\/\//i.test(clickUrl) || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start || !/^\d+$/.test(displayDurationSeconds) || Number(displayDurationSeconds) < 1 || Number(displayDurationSeconds) > 300) {
-      Alert.alert(t('Check campaign details', 'تحقق من بيانات الحملة', 'Vérifiez les détails'), t('Enter a company name, banner, destination URL, valid dates, and a display duration from 1 to 300 seconds.', 'أدخل اسم الشركة والصورة ورابط الوجهة والتواريخ ومدة عرض بين 1 و300 ثانية.', 'Saisissez le nom, la bannière, le lien de destination, des dates valides et une durée de 1 à 300 secondes.'));
+    const start = new Date(startsAt + 'T00:00:00.000Z');
+    const end = new Date(endsAt + 'T23:59:59.999Z');
+    const duration = Number(displayDurationSeconds);
+    if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl) || !/^https:\/\//i.test(clickUrl) ||
+        !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start ||
+        !/^\d+$/.test(displayDurationSeconds) || !Number.isInteger(duration) || duration < 1 || duration > 300) {
+      const message = t('Enter the advertiser, uploaded banner, HTTPS destination, valid dates and a duration from 1 to 300 seconds.',
+        'أدخل اسم المعلن وصورة الإعلان ورابط HTTPS وتواريخ صحيحة ومدة بين 1 و300 ثانية.',
+        'Saisissez l’annonceur, la bannière, une destination HTTPS, des dates valides et une durée de 1 à 300 secondes.');
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert(t('Check campaign details', 'تحقق من بيانات الحملة', 'Vérifiez les détails'), message);
       return;
     }
+
+    const startIso = start.toISOString();
+    const endIso = end.toISOString();
+    const id = `danat-${countryCode}-${Date.now()}`;
+    const campaign: Campaign = {
+      id, countryCode, advertiserName: advertiserName.trim(), mediaType: 'image',
+      mediaUrl: imageUrl.trim(), destinationUrl: clickUrl.trim(),
+      startsAt: startIso, endsAt: endIso, status: 'active',
+      displayDurationSeconds: duration,
+    };
+
     setSaving(true);
     try {
-      await addDoc(collection(db, 'directAdCampaigns'), { countryCode, advertiserName: advertiserName.trim(), imageUrl: imageUrl.trim(), clickUrl: clickUrl.trim(), startsAt: Timestamp.fromDate(start), endsAt: Timestamp.fromDate(end), active: true, displayDurationSeconds: Number(displayDurationSeconds), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-      setAdvertiserName(''); setImageUrl(''); setClickUrl(''); setDisplayDurationSeconds('6');
+      await saveManifest([...items, campaign]);
+      setAdvertiserName('');
+      setImageUrl('');
+      setClickUrl('');
+      setDisplayDurationSeconds('6');
       await load();
-      Alert.alert(t('Campaign created', 'تم إنشاء الحملة', 'Campagne créée'));
+      const message = t('Campaign created.', 'تم إنشاء الحملة.', 'Campagne créée.');
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert(message);
     } catch (error) {
-      Alert.alert(t('Could not save', 'تعذر الحفظ', 'Échec de l’enregistrement'), error instanceof Error ? error.message : String(error));
-    } finally { setSaving(false); }
+      const message = error instanceof Error ? error.message : String(error);
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert(t('Could not save', 'تعذر الحفظ', 'Échec de l’enregistrement'), message);
+    } finally {
+      setSaving(false);
+    }
   };
+
   const toggle = async (campaign: Campaign) => {
-    try { await updateDoc(doc(db, 'directAdCampaigns', campaign.id), { active: !campaign.active, updatedAt: serverTimestamp() }); await load(); }
-    catch (error) { Alert.alert('Error', error instanceof Error ? error.message : String(error)); }
+    setSaving(true);
+    try {
+      await saveManifest(items.map(item => item.id === campaign.id
+        ? { ...item, status: item.status === 'active' ? 'paused' : 'active' }
+        : item));
+    } catch (error) {
+      Alert.alert('Error', error instanceof Error ? error.message : String(error));
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const remove = async (campaign: Campaign) => {
+    setSaving(true);
+    try {
+      const updated = items.filter(item => item.id !== campaign.id);
+      await saveManifest(updated);
+      const media = new URL(campaign.mediaUrl);
+      const prefix = `/media/${APP_ID}/`;
+      if (media.origin === WORKER && media.pathname.startsWith(prefix)) {
+        const objectKey = decodeURIComponent(media.pathname.slice(prefix.length));
+        const token = await getToken();
+        await request(`/v1/${APP_ID}/objects/${objectKey}`, {
+          method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+    } catch (error) {
+      Alert.alert('Delete failed', error instanceof Error ? error.message : String(error));
+      await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmRemove = (campaign: Campaign) => {
+    const message = t('Delete this campaign and its R2 banner?', 'هل تريد حذف هذه الحملة وصورتها من R2؟', 'Supprimer cette campagne et sa bannière R2 ?');
+    if (Platform.OS === 'web') {
+      if (window.confirm(message)) void remove(campaign);
+    } else {
+      Alert.alert(t('Delete campaign?', 'حذف الحملة؟', 'Supprimer la campagne ?'), message, [
+        { text: t('Cancel', 'إلغاء', 'Annuler'), style: 'cancel' },
+        { text: t('Delete', 'حذف', 'Supprimer'), style: 'destructive', onPress: () => void remove(campaign) },
+      ]);
+    }
+  };
+
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 50 }}>
       <Pressable onPress={onBack}><Text style={{ color: '#E9B85D', fontSize: 16, marginBottom: 18 }}>‹ {t('Back', 'عودة', 'Retour')}</Text></Pressable>
       <Text style={{ color: '#E9B85D', fontSize: 22, fontWeight: '900' }}>{t('DIRECT ADVERTISERS', 'الإعلانات المباشرة', 'ANNONCEURS DIRECTS')}</Text>
-      <Text style={{ color: '#ccc', marginTop: 7, lineHeight: 19 }}>{t('Create paid campaigns for a selected country. Ads appear only while active and within their campaign dates.', 'أنشئ حملات مدفوعة لدولة محددة. تظهر الإعلانات فقط أثناء تفعيل الحملة وضمن تواريخها.', 'Créez des campagnes payantes par pays. Les annonces s’affichent uniquement pendant leur période active.')}</Text>
+      <Text style={{ color: '#ccc', marginTop: 7, lineHeight: 19 }}>{t('Manage sponsored image campaigns by country. Banners are stored in the shared Danat R2 bucket.', 'أدر حملات الصور الإعلانية حسب الدولة. تُحفظ الصور في مساحة Danat R2 المشتركة.', 'Gérez les campagnes d’images sponsorisées par pays. Les bannières sont stockées dans le compartiment R2 partagé de Danat.')}</Text>
+
       <Text style={{ color: '#E9B85D', fontWeight: '900', marginTop: 20 }}>{t('TARGET COUNTRY', 'الدولة المستهدفة', 'PAYS CIBLE')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 }}>
-        {countries.map(code => <Pressable key={code} onPress={() => setCountryCode(code)} style={{ padding: 10, borderRadius: 9, borderWidth: 1, borderColor: countryCode === code ? '#E9B85D' : '#555', backgroundColor: countryCode === code ? '#4a3920' : '#222831' }}><Text style={{ color: '#fff', fontWeight: '800' }}>{code}</Text></Pressable>)}
+        {countries.map(code => <Pressable key={code} onPress={() => setCountryCode(code)}
+          style={{ padding: 10, borderRadius: 9, borderWidth: 1, borderColor: countryCode === code ? '#E9B85D' : '#555', backgroundColor: countryCode === code ? '#4a3920' : '#222831' }}>
+          <Text style={{ color: '#fff', fontWeight: '800' }}>{code}</Text>
+        </Pressable>)}
       </View>
       {field(t('Company name', 'اسم الشركة', 'Nom de l’entreprise'), advertiserName, setAdvertiserName, 'ABC Building Materials')}
       <Text style={{ color: '#E9B85D', fontWeight: '800', marginTop: 14, marginBottom: 7 }}>{t('BANNER IMAGE', 'صورة الإعلان', 'IMAGE DE LA BANNIÈRE')}</Text>
       <Pressable disabled={uploading} onPress={uploadBanner} style={{ backgroundColor: '#303943', borderColor: '#E9B85D', borderWidth: 1, borderRadius: 10, padding: 14, alignItems: 'center', opacity: uploading ? 0.6 : 1 }}>
-        <Text style={{ color: '#fff', fontWeight: '900' }}>{uploading ? t('UPLOADING…', 'جارٍ الرفع…', 'TÉLÉVERSEMENT…') : t('UPLOAD BANNER FROM DEVICE', 'رفع صورة من الجهاز', 'TÉLÉVERSER UNE BANNIÈRE')}</Text>
+        <Text style={{ color: '#fff', fontWeight: '900' }}>{uploading ? t('UPLOADING…', 'جارٍ الرفع…', 'TÉLÉVERSEMENT…') : t('UPLOAD BANNER TO R2', 'رفع الصورة إلى R2', 'TÉLÉVERSER VERS R2')}</Text>
       </Pressable>
       {imageUrl ? <Image source={{ uri: imageUrl }} resizeMode="contain" style={{ width: '100%', height: 150, marginTop: 10, borderRadius: 9, backgroundColor: '#252b32' }} /> : null}
-      <Text style={{ color: '#aaa', fontSize: 12, marginTop: 6 }}>{t('JPG, PNG or WebP · maximum 5 MB · 16:9 recommended', 'JPG أو PNG أو WebP · الحد الأقصى 5 ميغابايت · يفضل 16:9', 'JPG, PNG ou WebP · 5 Mo maximum · format 16:9 conseillé')}</Text>
-      {field(t('Or paste an existing banner HTTPS URL', 'أو أدخل رابط صورة HTTPS', 'Ou collez une URL HTTPS existante'), imageUrl, setImageUrl, 'https://example.com/banner.jpg')}
+      <Text style={{ color: '#aaa', fontSize: 12, marginTop: 6 }}>{t('JPG, PNG, WebP or GIF · maximum 8 MB · 16:9 recommended', 'JPG أو PNG أو WebP أو GIF · الحد الأقصى 8 ميغابايت · يفضل 16:9', 'JPG, PNG, WebP ou GIF · 8 Mo maximum · format 16:9 conseillé')}</Text>
+      {field(t('Or paste an existing HTTPS banner URL', 'أو أدخل رابط صورة HTTPS', 'Ou collez une URL HTTPS existante'), imageUrl, setImageUrl, 'https://example.com/banner.jpg')}
       {field(t('Destination HTTPS URL', 'رابط الوجهة HTTPS', 'URL HTTPS de destination'), clickUrl, setClickUrl, 'https://company.com')}
       {field(t('Display duration (seconds, 1–300)', 'مدة العرض (بالثواني، 1–300)', 'Durée d’affichage (secondes, 1–300)'), displayDurationSeconds, setDisplayDurationSeconds, '6')}
-      {field(t('Start date (YYYY-MM-DD)', 'تاريخ البداية', 'Date de début'), startsAt, setStartsAt, '2026-11-26')}
-      {field(t('End date (YYYY-MM-DD)', 'تاريخ الانتهاء', 'Date de fin'), endsAt, setEndsAt, '2026-12-26')}
-      <Pressable disabled={saving || uploading} onPress={save} style={{ backgroundColor: '#E9B85D', borderRadius: 10, padding: 14, alignItems: 'center', marginTop: 18, opacity: saving || uploading ? 0.6 : 1 }}><Text style={{ color: '#17110A', fontWeight: '900' }}>{saving ? t('SAVING…', 'جارٍ الحفظ…', 'ENREGISTREMENT…') : t('CREATE CAMPAIGN', 'إنشاء الحملة', 'CRÉER LA CAMPAGNE')}</Text></Pressable>
+      {field(t('Start date (YYYY-MM-DD)', 'تاريخ البداية', 'Date de début'), startsAt, setStartsAt, '2026-12-18')}
+      {field(t('End date (YYYY-MM-DD)', 'تاريخ الانتهاء', 'Date de fin'), endsAt, setEndsAt, '2027-01-18')}
+      <Pressable disabled={saving || uploading} onPress={save} style={{ backgroundColor: '#E9B85D', borderRadius: 10, padding: 14, alignItems: 'center', marginTop: 18, opacity: saving || uploading ? 0.6 : 1 }}>
+        <Text style={{ color: '#17110A', fontWeight: '900' }}>{saving ? t('SAVING…', 'جارٍ الحفظ…', 'ENREGISTREMENT…') : t('CREATE CAMPAIGN', 'إنشاء الحملة', 'CRÉER LA CAMPAGNE')}</Text>
+      </Pressable>
+
       <Text style={{ color: '#E9B85D', fontWeight: '900', marginTop: 26, marginBottom: 10 }}>{t('EXISTING CAMPAIGNS', 'الحملات الحالية', 'CAMPAGNES EXISTANTES')}</Text>
-      {items.length === 0 ? <Text style={{ color: '#aaa' }}>{t('No campaigns yet.', 'لا توجد حملات بعد.', 'Aucune campagne pour le moment.')}</Text> : items.map(item => (
-        <View key={item.id} style={{ backgroundColor: '#1b2229', borderColor: '#655235', borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 9 }}>
-          <Text style={{ color: '#fff', fontWeight: '900' }}>{item.advertiserName} · {item.countryCode}</Text>
-          <Text style={{ color: '#bbb', marginTop: 4 }}>{item.startsAt.toLocaleDateString()} – {item.endsAt.toLocaleDateString()} · {item.displayDurationSeconds ?? 6}s</Text>
-          <Text style={{ color: item.active ? '#7fd49b' : '#e2a66b', marginTop: 4 }}>{item.active ? t('ACTIVE', 'نشطة', 'ACTIVE') : t('INACTIVE', 'متوقفة', 'INACTIVE')}</Text>
-          <Pressable onPress={() => toggle(item)} style={{ padding: 10, borderRadius: 8, backgroundColor: '#303943', marginTop: 9, alignItems: 'center' }}><Text style={{ color: '#fff', fontWeight: '800' }}>{item.active ? t('DEACTIVATE', 'إيقاف', 'DÉSACTIVER') : t('ACTIVATE', 'تفعيل', 'ACTIVER')}</Text></Pressable>
-        </View>
-      ))}
+      {loading ? <Text style={{ color: '#aaa' }}>{t('Loading…', 'جارٍ التحميل…', 'Chargement…')}</Text> :
+        items.length === 0 ? <Text style={{ color: '#aaa' }}>{t('No campaigns yet.', 'لا توجد حملات بعد.', 'Aucune campagne pour le moment.')}</Text> :
+        items.filter(item => item.countryCode === countryCode).map(item => (
+          <View key={item.id} style={{ backgroundColor: '#1b2229', borderColor: '#655235', borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 9 }}>
+            <Text style={{ color: '#fff', fontWeight: '900' }}>{item.advertiserName} · {item.countryCode}</Text>
+            <Text style={{ color: '#bbb', marginTop: 4 }}>{new Date(item.startsAt).toLocaleDateString()} – {new Date(item.endsAt).toLocaleDateString()} · {item.displayDurationSeconds}s</Text>
+            <Text style={{ color: item.status === 'active' ? '#7fd49b' : '#e2a66b', marginTop: 4 }}>{item.status.toUpperCase()}</Text>
+            <View style={{ flexDirection: 'row', gap: 18, marginTop: 10 }}>
+              <Pressable disabled={saving} onPress={() => void toggle(item)}><Text style={{ color: '#E9B85D', fontWeight: '800' }}>{item.status === 'active' ? t('PAUSE', 'إيقاف', 'PAUSE') : t('ACTIVATE', 'تفعيل', 'ACTIVER')}</Text></Pressable>
+              <Pressable disabled={saving} onPress={() => confirmRemove(item)}><Text style={{ color: '#ff8c82', fontWeight: '800' }}>{t('DELETE', 'حذف', 'SUPPRIMER')}</Text></Pressable>
+            </View>
+          </View>
+        ))}
     </ScrollView>
   );
 }
