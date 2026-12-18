@@ -181,7 +181,7 @@ export default function App() {
         return;
       }
 
-      setIsAdvertiserAdmin(user.uid === 'psu8GgwqNUSKHSQER9wkcEKbbz22');
+      setIsAdvertiserAdmin(user.email?.trim().toLowerCase() === 'danatstores@gmail.com');
 
       // Keep the existing email-verification policy for newly registered accounts.
       const accountCreatedAt = user.metadata.creationTime
