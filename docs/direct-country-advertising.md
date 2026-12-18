@@ -1,39 +1,57 @@
 # Direct country advertising
 
-Danat Build supports direct-sold, country-targeted advertiser campaigns alongside AdMob.
+Danat Build supports direct-sold, country-targeted sponsored image campaigns alongside AdMob.
 
 ## Campaign behavior
 
 - A user selects a construction market/country in the Building Calculator.
-- The app looks for an active campaign in `directAdCampaigns` for that country.
+- The app requests active campaigns for that country from the shared Danat Cloudflare Worker.
 - If a valid campaign is within its start/end dates, a clearly labelled, dismissible Sponsored card appears.
 - The user can open the advertiser's HTTPS destination or dismiss the ad and continue.
 - If no eligible campaign exists, or the campaign lookup fails, the calculator continues normally. AdMob remains separate.
 
-## Campaign document
+## Shared media storage
 
-Create campaigns only through the in-app Direct Advertisers screen. Each document contains:
+Danat Build uses the same Cloudflare Worker as Fitness Pro:
 
-- `countryCode`: one of LB, AE, SA, QA, KW, OM, BH, EG, IQ
+- Worker: `danat-media-worker`
+- R2 bucket: `danat-advertising`
+- R2 binding: `DANAT_ADVERTISING`
+- Danat Build app ID / object prefix: `danat-build/`
+- Fitness Pro remains isolated under `fitness-pro/`.
+
+Danat Build banner objects are stored under keys such as `danat-build/ads/LB/...`; campaign metadata is stored at `danat-build/_config/campaigns.json`. Public image URLs use `/media/danat-build/{objectKey}`. The country campaigns endpoint is `GET /v1/danat-build/campaigns?country=LB`.
+
+## Supported countries
+
+Campaigns can target only these nine country codes:
+
+`LB`, `AE`, `SA`, `QA`, `KW`, `OM`, `BH`, `EG`, `IQ`.
+
+## Campaign fields and limits
+
+Each campaign contains:
+
+- `id`
+- `countryCode`: one of the nine supported codes above
 - `advertiserName`
-- `imageUrl`: HTTPS image URL hosted by the advertiser or Danat
-- `clickUrl`: HTTPS landing page, company website, or WhatsApp link
-- `startsAt`, `endsAt`: Firestore timestamps
-- `active`: boolean
-- `createdAt`, `updatedAt`: server timestamps
+- `mediaType`: image
+- `mediaUrl`: image hosted in Danat Build's own R2 prefix
+- `destinationUrl`: HTTPS advertiser website or landing page
+- `startsAt`, `endsAt`: ISO date/time strings
+- `status`: active or paused
+- `displayDurationSeconds`: whole number from 1 to 300
 
-Use a landscape banner image (recommended 1200 x 600 or similar). Obtain the advertiser's permission to use its logo, images and destination link. The ad is labelled Sponsored and is never made to look like a system message.
+Images may be JPEG, PNG, WebP or GIF, up to 8 MB. Campaign manifests are stored in R2, not Firestore. Public campaign reads are filtered by country and schedule. Each device rotates through eligible campaigns locally per country.
 
-## Authorize Danat's administrator
+## Administrator
 
-The Direct Advertisers menu is available only to the owner Firebase account with UID:
+The Direct Advertisers screen is available to the Firebase account whose email is `danatstores@gmail.com`. The Worker independently verifies the Firebase ID token, requires a verified email, checks the `danat-build` Firebase project, and authorizes only that email for Danat Build writes and campaign management.
 
-`psu8GgwqNUSKHSQER9wkcEKbbz22`
+The same email is already the administrator for Fitness Pro, but each app has its own Firebase project registration and separate R2 object-key prefix.
 
-The same UID check is enforced by Firestore Security Rules. No service-account key, terminal command, or custom-claim setup is required. To change the administrator later, update the owner UID in both `App.tsx` and `firestore.rules` through a reviewed code change.
+## Deployment
 
-## Deployment and security
-
-The Firestore rules allow public reads only of active campaign records; only the fixed owner UID above can create, edit, activate/deactivate, or delete campaigns. Publish the updated rules from Firebase Console → Firestore Database → Rules by reviewing and publishing the repository's `firestore.rules` content. Do not activate campaigns until those rules are published.
+The shared Worker source is maintained in the Fitness Pro repository at `cloudflare/danat-media-worker/worker.js`. After the source update is reviewed, deploy that code to the existing `danat-media-worker` Worker. Keep the existing `DANAT_ADVERTISING` binding pointed at the `danat-advertising` bucket. Do not create a second Worker or change the Fitness Pro registration.
 
 This feature does not collect payments, process invoices, or guarantee ad impressions; Danat and each advertiser must agree payment and campaign terms separately.
