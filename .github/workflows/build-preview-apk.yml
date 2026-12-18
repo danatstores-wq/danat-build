@@ -47,7 +47,7 @@ jobs:
           raw = os.environ.get("ANDROID_KEYSTORE_BASE64", "")
           if not raw.strip():
               sys.exit("ANDROID_KEYSTORE_BASE64 is missing.")
-          payload = "\n".join(
+          payload = "".join(
               line.strip() for line in raw.splitlines()
               if line.strip() and not line.strip().startswith("-----")
           )
