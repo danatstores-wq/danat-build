@@ -1,7 +1,6 @@
-name: Build Danat Build standalone Android APK
-# Use assembleRelease so the installed app starts directly and never opens the dev-server launcher.
+name: Build Danat Build signed Android APK
+# Manual release build. The APK is signed with the repository's protected Android keystore secrets.
 
-# APK builds are manual only. This prevents website updates from building an APK.
 on:
   workflow_dispatch:
 
@@ -9,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  build-preview:
+  build-release:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -20,6 +19,10 @@ jobs:
       EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
       EXPO_PUBLIC_FIREBASE_APP_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
       EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,14 +39,87 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Resolve Expo SDK-compatible lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Validate and restore Android signing keystore
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64, os, pathlib, re, sys
+          raw = os.environ.get("ANDROID_KEYSTORE_BASE64", "")
+          if not raw.strip():
+              sys.exit("ANDROID_KEYSTORE_BASE64 is missing.")
+          payload = "\n".join(
+              line.strip() for line in raw.splitlines()
+              if line.strip() and not line.strip().startswith("-----")
+          )
+          try:
+              data = base64.b64decode(payload, validate=True)
+          except Exception as exc:
+              sys.exit(f"ANDROID_KEYSTORE_BASE64 is not valid Base64: {exc}")
+          if len(data) < 100:
+              sys.exit("Decoded keystore is unexpectedly small.")
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "danat-build-release.jks"
+          path.write_bytes(data)
+          print(f"Keystore restored securely ({len(data)} bytes).")
+          PY
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/danat-build-release.jks" >> "$GITHUB_ENV"
+
+      - name: Verify Android keystore credentials
+        run: |
+          keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Configure release signing
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs.release" in s:
+              raise SystemExit("Release signing already appears configured; refusing to patch twice.")
+          block = """
+              release {
+                  storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          """
+          marker = re.search(r"(?m)^\\s*buildTypes\\s*\\{", s)
+          if not marker:
+              raise SystemExit("Could not find buildTypes block in generated Gradle file.")
+          s = s[:marker.start()] + "    signingConfigs {\\n" + block + "    }\\n\\n" + s[marker.start():]
+          start = re.search(r"(?m)^\\s*release\\s*\\{", s[marker.end():])
+          if not start:
+              raise SystemExit("Could not find release build type.")
+          release_start = marker.start() + len("    signingConfigs {\\n" + block + "    }\\n\\n") + start.start()
+          brace = s.find("{", release_start)
+          depth = 0
+          end = None
+          for i in range(brace, len(s)):
+              if s[i] == "{": depth += 1
+              elif s[i] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      end = i
+                      break
+          if end is None:
+              raise SystemExit("Could not parse release build type.")
+          release_block = s[release_start:end+1]
+          release_block = re.sub(r"(?m)^\\s*signingConfig\\s+signingConfigs\\.debug\\s*$",
+                                 "            signingConfig signingConfigs.release", release_block)
+          if "signingConfig signingConfigs.release" not in release_block:
+              release_block = release_block[:-1] + "\\n            signingConfig signingConfigs.release\\n        }"
+          s = s[:release_start] + release_block + s[end+1:]
+          p.write_text(s)
+          print("Configured the release variant to use the protected keystore.")
+          PY
 
       - name: Bundle JavaScript into the APK
         run: |
@@ -52,33 +128,45 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          match = re.search(r"(?m)^react\s*\{", s)
+          match = re.search(r"(?m)^react\\s*\\{", s)
           if not match:
-              raise SystemExit("Could not find the React Native Gradle react { } configuration.")
+              raise SystemExit("Could not find React Native Gradle react { } configuration.")
           start = match.end()
-          block_end = s.find("\n}", start)
+          block_end = s.find("\\n}", start)
           if block_end < 0:
-              raise SystemExit("Could not find the end of the React Native Gradle configuration.")
+              raise SystemExit("Could not find end of React Native Gradle configuration.")
           block = s[start:block_end]
-          if re.search(r"(?m)^\s*debuggableVariants\s*=", block):
-              block = re.sub(r"(?m)^\s*debuggableVariants\s*=.*$", "    debuggableVariants = []", block)
+          if re.search(r"(?m)^\\s*debuggableVariants\\s*=", block):
+              block = re.sub(r"(?m)^\\s*debuggableVariants\\s*=.*$", "    debuggableVariants = []", block)
           else:
-              block = "\n    debuggableVariants = []" + block
-          s = s[:start] + block + s[block_end:]
-          p.write_text(s)
-          print("Configured the Android debug variant to embed the JavaScript bundle.")
+              block = "\\n    debuggableVariants = []" + block
+          p.write_text(s[:start] + block + s[block_end:])
+          print("Configured the Android release variant to embed the JavaScript bundle.")
           PY
 
-      - name: Build standalone release APK
+      - name: Build signed release APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
 
-      - name: Upload standalone release APK
+      - name: Verify APK signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --print-certs "$APK"
+
+      - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: danat-build-standalone-preview-apk
+          name: danat-build-signed-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/danat-build-release.jks"
