@@ -91,13 +91,13 @@ jobs:
                   keyPassword System.getenv("ANDROID_KEY_PASSWORD")
               }
           """
-          marker = re.search(r"(?m)^\\s*buildTypes\\s*\\{", s)
+          marker = re.search(r"(?m)^\s*buildTypes\s*\{", s)
           if not marker:
               raise SystemExit("Could not find buildTypes block in generated Gradle file.")
-          signing_block = "    signingConfigs {\\n" + block + "    }\\n\\n"
+          signing_block = "    signingConfigs {\n" + block + "    }\n\n"
           s = s[:marker.start()] + signing_block + s[marker.start():]
-          build_types = re.search(r"(?m)^\\s*buildTypes\\s*\\{", s)
-          release_match = re.search(r"(?m)^\\s*release\\s*\\{", s[build_types.end():])
+          build_types = re.search(r"(?m)^\s*buildTypes\s*\{", s)
+          release_match = re.search(r"(?m)^\s*release\s*\{", s[build_types.end():])
           if not release_match:
               raise SystemExit("Could not find release build type.")
           release_start = build_types.end() + release_match.start()
@@ -114,10 +114,10 @@ jobs:
           if end is None:
               raise SystemExit("Could not parse release build type.")
           release_block = s[release_start:end+1]
-          release_block = re.sub(r"(?m)^\\s*signingConfig\\s+signingConfigs\\.debug\\s*$",
+          release_block = re.sub(r"(?m)^\s*signingConfig\s+signingConfigs\.debug\s*$",
                                  "            signingConfig signingConfigs.release", release_block)
           if "signingConfig signingConfigs.release" not in release_block:
-              release_block = release_block[:-1] + "\\n            signingConfig signingConfigs.release\\n        }"
+              release_block = release_block[:-1] + "\n            signingConfig signingConfigs.release\n        }"
           s = s[:release_start] + release_block + s[end+1:]
           p.write_text(s)
           print("Configured the release variant to use the protected keystore.")
@@ -130,18 +130,18 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          match = re.search(r"(?m)^react\\s*\\{", s)
+          match = re.search(r"(?m)^react\s*\{", s)
           if not match:
               raise SystemExit("Could not find React Native Gradle react { } configuration.")
           start = match.end()
-          block_end = s.find("\\n}", start)
+          block_end = s.find("\n}", start)
           if block_end < 0:
               raise SystemExit("Could not find end of React Native Gradle configuration.")
           block = s[start:block_end]
-          if re.search(r"(?m)^\\s*debuggableVariants\\s*=", block):
-              block = re.sub(r"(?m)^\\s*debuggableVariants\\s*=.*$", "    debuggableVariants = []", block)
+          if re.search(r"(?m)^\s*debuggableVariants\s*=", block):
+              block = re.sub(r"(?m)^\s*debuggableVariants\s*=.*$", "    debuggableVariants = []", block)
           else:
-              block = "\\n    debuggableVariants = []" + block
+              block = "\n    debuggableVariants = []" + block
           p.write_text(s[:start] + block + s[block_end:])
           print("Configured the Android release variant to embed the JavaScript bundle.")
           PY
