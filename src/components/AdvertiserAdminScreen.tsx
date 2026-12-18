@@ -158,8 +158,8 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
   };
 
   const save = async () => {
-    const start = new Date(startsAt + 'T00:00:00.000Z');
-    const end = new Date(endsAt + 'T23:59:59.999Z');
+    const start = new Date(startsAt + 'T00:00:00');
+    const end = new Date(endsAt + 'T23:59:59.999');
     const duration = Number(displayDurationSeconds);
     if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl) || !/^https:\/\//i.test(clickUrl) ||
         !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start ||
