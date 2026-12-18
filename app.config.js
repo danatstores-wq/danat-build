@@ -14,6 +14,10 @@ module.exports = ({ config }) => {
   return {
     ...config,
     icon: "./assets/branding/Luxury Gold Construction Emblem.png",
+    ios: {
+      ...(config.ios || {}),
+      supportsTablet: false,
+    },
     android: {
       ...(config.android || {}),
       adaptiveIcon: {
