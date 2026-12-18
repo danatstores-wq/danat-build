@@ -6,42 +6,6 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdvertiserAdmin() {
-      return signedIn()
-        && request.auth.uid == 'psu8GgwqNUSKHSQER9wkcEKbbz22';
-    }
-
-    function validCampaign(data) {
-      return data.keys().hasAll([
-          'countryCode', 'advertiserName', 'imageUrl',
-          'clickUrl', 'startsAt', 'endsAt', 'active',
-          'displayDurationSeconds', 'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'countryCode', 'advertiserName', 'imageUrl',
-          'clickUrl', 'startsAt', 'endsAt', 'active',
-          'displayDurationSeconds', 'createdAt', 'updatedAt'
-        ])
-        && data.countryCode in [
-          'LB', 'AE', 'SA', 'QA', 'KW',
-          'OM', 'BH', 'EG', 'IQ'
-        ]
-        && data.advertiserName is string
-        && data.imageUrl is string
-        && data.imageUrl.matches('https://.*')
-        && data.clickUrl is string
-        && data.clickUrl.matches('https://.*')
-        && data.startsAt is timestamp
-        && data.endsAt is timestamp
-        && data.endsAt > data.startsAt
-        && data.active is bool
-        && data.displayDurationSeconds is int
-        && data.displayDurationSeconds >= 1
-        && data.displayDurationSeconds <= 300
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
-    }
-
     match /users/{userId} {
       allow get: if signedIn()
         && request.auth.uid == userId;
@@ -71,23 +35,6 @@ service cloud.firestore {
         && request.resource.data.constructionDisclaimerAcceptedAt == request.time;
 
       allow update, delete: if false;
-    }
-
-    match /directAdCampaigns/{campaignId} {
-      allow get, list: if isAdvertiserAdmin()
-        || resource.data.active == true;
-
-      allow create: if isAdvertiserAdmin()
-        && validCampaign(request.resource.data)
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
-
-      allow update: if isAdvertiserAdmin()
-        && validCampaign(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.updatedAt == request.time;
-
-      allow delete: if isAdvertiserAdmin();
     }
 
     match /{document=**} {
