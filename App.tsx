@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  SafeAreaView,
   StatusBar,
   View,
   Text,
@@ -22,6 +21,7 @@ import ProfileScreen from './src/components/ProfileScreen';
 import AdBanner from './src/components/AdBanner';
 import AdInterstitial from './src/components/AdInterstitial';
 import AdPrivacyOptionsButton from './src/components/AdPrivacyOptionsButton';
+import { SafeAreaProvider, SafeAreaView as InsetsSafeAreaView } from 'react-native-safe-area-context';
 import MyProjectsScreen from './src/components/MyProjectsScreen';
 import MeasurementsToolScreen from './src/components/MeasurementsToolScreen';
 import AdvertiserAdminScreen from './src/components/AdvertiserAdminScreen';
@@ -319,8 +319,13 @@ export default function App() {
   );
 
   return (
-    <View style={ui.webOuterContainer}>
-      <SafeAreaView style={ui.safe}>
+    <SafeAreaProvider>
+      <View style={ui.webOuterContainer}>
+        <InsetsSafeAreaView
+          style={{ flex: 1, width: '100%' }}
+          edges={Platform.OS === 'android' ? ['bottom'] : []}
+        >
+          <SafeAreaView style={ui.safe}>
         <StatusBar
           barStyle={isLight ? 'dark-content' : 'light-content'}
           backgroundColor={isLight ? '#F1ECE2' : BG}
@@ -1148,8 +1153,10 @@ export default function App() {
             </Pressable>
           </View>
         )}
-      </SafeAreaView>
-    </View>
+          </SafeAreaView>
+        </InsetsSafeAreaView>
+      </View>
+    </SafeAreaProvider>
   );
 }
 
