@@ -43,6 +43,9 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
     if (!user || user.email?.trim().toLowerCase() !== 'danatstores@gmail.com') {
       throw new Error('Sign in with danatstores@gmail.com to manage sponsored ads.');
     }
+    if (!user.emailVerified) {
+      throw new Error('Verify the danatstores@gmail.com email address before managing sponsored ads.');
+    }
     return user.getIdToken(true);
   };
 
