@@ -94,11 +94,13 @@ jobs:
           marker = re.search(r"(?m)^\\s*buildTypes\\s*\\{", s)
           if not marker:
               raise SystemExit("Could not find buildTypes block in generated Gradle file.")
-          s = s[:marker.start()] + "    signingConfigs {\\n" + block + "    }\\n\\n" + s[marker.start():]
-          start = re.search(r"(?m)^\\s*release\\s*\\{", s[marker.end():])
-          if not start:
+          signing_block = "    signingConfigs {\\n" + block + "    }\\n\\n"
+          s = s[:marker.start()] + signing_block + s[marker.start():]
+          build_types = re.search(r"(?m)^\\s*buildTypes\\s*\\{", s)
+          release_match = re.search(r"(?m)^\\s*release\\s*\\{", s[build_types.end():])
+          if not release_match:
               raise SystemExit("Could not find release build type.")
-          release_start = marker.start() + len("    signingConfigs {\\n" + block + "    }\\n\\n") + start.start()
+          release_start = build_types.end() + release_match.start()
           brace = s.find("{", release_start)
           depth = 0
           end = None
