@@ -1109,7 +1109,7 @@ export default function App() {
                       style={ui.menuRow}
                     >
                       <Text style={ui.menuRowText}>
-                        {['ⓘ', '♥', '☎', '⚙'][index]}   {item}
+                        {index === 0 ? 'ⓘ   ' : index === 3 ? '⚙   ' : ''}{item}
                       </Text>
 
                       <Text style={ui.menuArrow}>›</Text>
