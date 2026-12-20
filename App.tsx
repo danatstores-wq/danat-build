@@ -655,7 +655,7 @@ export default function App() {
                     <View style={ui.measurementsEntryIcon}>
                       <Image
                         source={require('./assets/measurements/measurement.png')}
-                        style={ui.measurementsEntryArtwork}
+                        style={ui.measurementsEntryArtwork as ImageStyle}
                         resizeMode="contain"
                       />
                     </View>
@@ -1244,8 +1244,8 @@ export default function App() {
 const styles = StyleSheet.create({
   webOuterContainer: {
     flex: 1,
-    width: '100%',
-    minHeight: Platform.OS === 'web' ? '100vh' : undefined,
+    width: (Platform.OS === 'web' ? '100vw' : '100%') as any,
+    minHeight: Platform.OS === 'web' ? ('100vh' as any) : undefined,
     backgroundColor: '#030406',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1256,7 +1256,7 @@ const styles = StyleSheet.create({
     backgroundColor: BG,
     width: '100%',
     maxWidth: 440,
-    maxHeight: Platform.OS === 'web' ? '92vh' : '100%',
+    maxHeight: Platform.OS === 'web' ? ('92vh' as any) : '100%',
     borderRadius: Platform.OS === 'web' ? 24 : 0,
     overflow: 'hidden',
     borderWidth: Platform.OS === 'web' ? 1 : 0,
