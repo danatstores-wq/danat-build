@@ -319,7 +319,7 @@ export default function App() {
         }
         style={ui.toolImageBackground}
         imageStyle={ui.toolBackgroundImage as ImageStyle}
-        resizeMode="cover"
+        resizeMode="stretch"
       >
         <View style={ui.toolTextOverlay}>
           <Text style={ui.toolTitle}>{title(tool)}</Text>
@@ -650,7 +650,7 @@ export default function App() {
                     <View style={ui.measurementsEntryIcon}>
                       <Image
                         source={require('./assets/measurements/measurement.png')}
-                        style={ui.measurementsEntryArtwork as ImageStyle}
+                        style={ui.measurementsEntryArtwork}
                         resizeMode="contain"
                       />
                     </View>
@@ -1239,11 +1239,6 @@ export default function App() {
 const styles = StyleSheet.create({
   webOuterContainer: {
     flex: 1,
-    width: '100%',
-    minWidth: '100%',
-    height: '100%',
-    minHeight: '100%',
-    alignSelf: 'center',
     backgroundColor: '#030406',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1252,7 +1247,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BG,
     width: '100%',
-    maxWidth: Platform.OS === 'web' ? 460 : 440,
+    maxWidth: 440,
     maxHeight: Platform.OS === 'web' ? '92%' : '100%',
     borderRadius: Platform.OS === 'web' ? 24 : 0,
     overflow: 'hidden',
@@ -1270,7 +1265,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   page: {
-    paddingHorizontal: Platform.OS === 'web' ? 6 : 18,
+    paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 28,
   },
@@ -1436,20 +1431,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     marginTop: 20,
-    width: '100%',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    flexWrap: 'nowrap',
   },
   rowRTL: {
     flexDirection: 'row-reverse',
   },
   modeCard: {
-    flex: Platform.OS === 'web' ? 0 : 1,
-    flexShrink: Platform.OS === 'web' ? 0 : 1,
-    width: Platform.OS === 'web' ? 208 : undefined,
-    height: Platform.OS === 'web' ? 90 : undefined,
-    minHeight: Platform.OS === 'web' ? 90 : 158,
+    flex: 1,
+    minHeight: 158,
     borderWidth: 1,
     borderColor: '#66553a',
     borderRadius: 16,
@@ -1463,17 +1451,11 @@ const styles = StyleSheet.create({
   },
   modeBackground: {
     width: '100%',
-    height: Platform.OS === 'web' ? 90 : undefined,
-    minHeight: Platform.OS === 'web' ? 90 : 156,
+    minHeight: 156,
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-    opacity: 1,
+    opacity: 0.95,
   },
   modeTextOverlay: {
     width: '100%',
@@ -1541,9 +1523,9 @@ const styles = StyleSheet.create({
   measurementBackButton: { marginTop: 22, borderRadius: 12, backgroundColor: GOLD, paddingVertical: 14, paddingHorizontal: 20, alignSelf: 'stretch', alignItems: 'center' },
   measurementBackText: { color: '#17130D', fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   toolCard: {
-    width: Platform.OS === 'web' ? 193 : '48%',
-    height: Platform.OS === 'web' ? 100 : 140,
-    minHeight: Platform.OS === 'web' ? 100 : 140,
+    width: '48%',
+    height: 140,
+    minHeight: 140,
     backgroundColor: '#191e24',
     borderWidth: 1,
     borderColor: '#5b5142',
@@ -1557,7 +1539,7 @@ const styles = StyleSheet.create({
   toolImageBackground: {
     flex: 1,
     height: '100%',
-    minHeight: Platform.OS === 'web' ? 100 : 140,
+    minHeight: 140,
     width: '100%',
     justifyContent: 'flex-end',
   },
@@ -1565,9 +1547,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
+    right: 0,
+    bottom: 0,
     width: '100%',
     height: '100%',
-    opacity: 1,
+    opacity: 0.88,
     borderRadius: 14,
   },
   toolTextOverlay: {
@@ -1606,7 +1590,7 @@ const styles = StyleSheet.create({
   },
   buildingCard: {
     marginTop: 22,
-    height: Platform.OS === 'web' ? 100 : 150,
+    height: 150,
     borderWidth: 1,
     borderColor: GOLD,
     borderRadius: 16,
