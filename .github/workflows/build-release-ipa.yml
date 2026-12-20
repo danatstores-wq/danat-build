@@ -64,7 +64,7 @@ jobs:
           ruby <<'RUBY'
           path = 'ios/Podfile'
           content = File.read(path)
-          needle = "post_install do |installer|\\n"
+          needle = "post_install do |installer|\n"
           abort "Could not find the CocoaPods post_install hook." unless content.include?(needle)
           injection = <<~'CODE'
             installer.pods_project.targets.each do |target|
