@@ -4,7 +4,10 @@ import {
   AdEventType,
   InterstitialAd,
 } from "react-native-google-mobile-ads";
-import { initializeAdMobForUserConsent } from "../ads/initializeAdMob";
+import {
+  initializeAdMobForUserConsent,
+  subscribeToAdMobReadiness,
+} from "../ads/initializeAdMob";
 
 type Props = {
   enabled: boolean;
@@ -61,44 +64,43 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
       });
     };
 
-    const initialize = async () => {
-      try {
-        const ready = await initializeAdMobForUserConsent();
-        if (!mounted || !ready) {
-          if (mounted) console.warn("Interstitial ad paused because AdMob is not ready or consent does not permit requests.");
-          return;
-        }
+    const createInterstitial = () => {
+      if (!mounted || adRef.current) return;
+      const unitId = Platform.OS === "ios" ? IOS_INTERSTITIAL_ID : ANDROID_INTERSTITIAL_ID;
+      const ad = InterstitialAd.createForAdRequest(unitId);
+      adRef.current = ad;
 
-        const unitId = Platform.OS === "ios" ? IOS_INTERSTITIAL_ID : ANDROID_INTERSTITIAL_ID;
-        const ad = InterstitialAd.createForAdRequest(unitId);
-        adRef.current = ad;
-
-        removeLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
-          loadedRef.current = true;
-          console.info("AdMob interstitial loaded.");
-          if (pendingTapRef.current) showIfEligible();
-        });
-        removeClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
-          showingRef.current = false;
-          loadedRef.current = false;
+      removeLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
+        loadedRef.current = true;
+        console.info("AdMob interstitial loaded.");
+        if (pendingTapRef.current) showIfEligible();
+      });
+      removeClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
+        showingRef.current = false;
+        loadedRef.current = false;
+        if (mounted) ad.load();
+      });
+      removeError = ad.addAdEventListener(AdEventType.ERROR, error => {
+        console.warn("Interstitial ad failed to load; retrying in 30 seconds:", error);
+        loadedRef.current = false;
+        showingRef.current = false;
+        if (retryTimer.current) clearTimeout(retryTimer.current);
+        retryTimer.current = setTimeout(() => {
           if (mounted) ad.load();
-        });
-        removeError = ad.addAdEventListener(AdEventType.ERROR, error => {
-          console.warn("Interstitial ad failed to load; retrying in 30 seconds:", error);
-          loadedRef.current = false;
-          showingRef.current = false;
-          if (retryTimer.current) clearTimeout(retryTimer.current);
-          retryTimer.current = setTimeout(() => {
-            if (mounted) ad.load();
-          }, RETRY_DELAY_MS);
-        });
-        ad.load();
-      } catch (error) {
-        console.warn("Interstitial AdMob initialization failed:", error);
-      }
+        }, RETRY_DELAY_MS);
+      });
+      ad.load();
     };
 
-    void initialize();
+    const unsubscribeReadiness = subscribeToAdMobReadiness(ready => {
+      if (ready) createInterstitial();
+    });
+
+    void initializeAdMobForUserConsent().then(ready => {
+      if (ready) createInterstitial();
+      else if (mounted) console.warn("Interstitial ad waiting for consent or network recovery.");
+    });
+
     const appStateSubscription = AppState.addEventListener("change", state => {
       appActiveRef.current = state === "active";
       if (appActiveRef.current && pendingTapRef.current) showIfEligible();
@@ -106,6 +108,7 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
 
     return () => {
       mounted = false;
+      unsubscribeReadiness();
       appStateSubscription.remove();
       removeLoaded();
       removeClosed();
