@@ -319,7 +319,7 @@ export default function App() {
         }
         style={ui.toolImageBackground}
         imageStyle={ui.toolBackgroundImage as ImageStyle}
-        resizeMode="stretch"
+        resizeMode="contain"
       >
         <View style={ui.toolTextOverlay}>
           <Text style={ui.toolTitle}>{title(tool)}</Text>
@@ -353,13 +353,7 @@ export default function App() {
     <SafeAreaProvider>
       <View style={ui.webOuterContainer}>
         <InsetsSafeAreaView
-          style={{
-            flex: Platform.OS === 'web' ? 0 : 1,
-            width: '100%',
-            maxWidth: Platform.OS === 'web' ? 440 : undefined,
-            height: Platform.OS === 'web' ? ('92vh' as any) : undefined,
-            alignSelf: 'center',
-          }}
+          style={{ flex: 1, width: '100%' }}
           edges={Platform.OS === 'android' ? ['bottom'] : []}
         >
           <SafeAreaView style={ui.safe}>
@@ -519,7 +513,7 @@ export default function App() {
                       <Image
                         source={{ uri: countryAd.imageUrl }}
                         resizeMode="cover"
-                        style={{ width: '100%', height: Platform.OS === 'web' ? 58 : 150 }}
+                        style={{ width: '100%', height: 150 }}
                       />
                       <Text style={{ color: '#E9B85D', fontSize: 11, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 7 }}>
                         {tr('SPONSORED', 'إعلان برعاية', 'SPONSORISÉ')} · {countryAd.advertiserName}
@@ -547,7 +541,7 @@ export default function App() {
                         source={require("./assets/icons/professional.png")}
                         style={ui.modeBackground}
                         imageStyle={ui.modeBackgroundImage as ImageStyle}
-                        resizeMode="cover"
+                        resizeMode="contain"
                       >
                         <View style={ui.modeTextOverlay}>
                           <Text style={ui.modeText}>
@@ -580,7 +574,7 @@ export default function App() {
                         source={require("./assets/icons/homeowner.png")}
                         style={ui.modeBackground}
                         imageStyle={ui.modeBackgroundImage as ImageStyle}
-                        resizeMode="cover"
+                        resizeMode="contain"
                       >
                         <View style={ui.modeTextOverlay}>
                           <Text style={ui.modeText}>
@@ -656,7 +650,7 @@ export default function App() {
                     <View style={ui.measurementsEntryIcon}>
                       <Image
                         source={require('./assets/measurements/measurement.png')}
-                        style={ui.measurementsEntryArtwork as ImageStyle}
+                        style={ui.measurementsEntryArtwork}
                         resizeMode="contain"
                       />
                     </View>
@@ -1245,21 +1239,16 @@ export default function App() {
 const styles = StyleSheet.create({
   webOuterContainer: {
     flex: 1,
-    width: '100%',
-    height: Platform.OS === 'web' ? ('100vh' as any) : undefined,
-    minHeight: Platform.OS === 'web' ? ('100vh' as any) : undefined,
     backgroundColor: '#030406',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
   safe: {
     flex: 1,
-    alignSelf: 'center',
     backgroundColor: BG,
     width: '100%',
-    maxWidth: Platform.OS === 'web' ? 1120 : 440,
-    maxHeight: Platform.OS === 'web' ? ('100vh' as any) : '100%',
+    maxWidth: 440,
+    maxHeight: Platform.OS === 'web' ? '92%' : '100%',
     borderRadius: Platform.OS === 'web' ? 24 : 0,
     overflow: 'hidden',
     borderWidth: Platform.OS === 'web' ? 1 : 0,
@@ -1276,9 +1265,9 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   page: {
-    paddingHorizontal: Platform.OS === 'web' ? 24 : 18,
-    paddingTop: Platform.OS === 'web' ? 6 : 12,
-    paddingBottom: Platform.OS === 'web' ? 8 : 28,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 28,
   },
   welcome: {
     flexGrow: 1,
@@ -1393,10 +1382,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingBottom: Platform.OS === 'web' ? 5 : 16,
+    paddingBottom: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#4b3c25',
-    marginBottom: Platform.OS === 'web' ? 6 : 20,
+    marginBottom: 20,
   },
   backIcon: {
     fontSize: 29,
@@ -1410,8 +1399,8 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   innerBrandLogo: {
-    width: Platform.OS === 'web' ? 124 : 150,
-    height: Platform.OS === 'web' ? 46 : 65,
+    width: 150,
+    height: 65,
     alignSelf: 'center',
   },
   topSub: {
@@ -1425,30 +1414,30 @@ const styles = StyleSheet.create({
     color: GOLD,
   },
   welcomeArabic: {
-    fontSize: Platform.OS === 'web' ? 18 : 22,
+    fontSize: 22,
     color: '#fff',
     fontWeight: '800',
     textAlign: 'center',
-    marginTop: Platform.OS === 'web' ? 0 : 6,
+    marginTop: 6,
   },
   centerMuted: {
     color: '#b7bbc0',
     fontSize: 12,
     textAlign: 'center',
-    marginTop: Platform.OS === 'web' ? 1 : 5,
+    marginTop: 5,
     lineHeight: 19,
   },
   modeRow: {
     flexDirection: 'row',
     gap: 12,
-    marginTop: Platform.OS === 'web' ? 8 : 20,
+    marginTop: 20,
   },
   rowRTL: {
     flexDirection: 'row-reverse',
   },
   modeCard: {
     flex: 1,
-    minHeight: Platform.OS === 'web' ? 76 : 158,
+    minHeight: 158,
     borderWidth: 1,
     borderColor: '#66553a',
     borderRadius: 16,
@@ -1462,18 +1451,21 @@ const styles = StyleSheet.create({
   },
   modeBackground: {
     width: '100%',
-    minHeight: Platform.OS === 'web' ? 74 : 156,
+    minHeight: 156,
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
+    width: '58%',
+    height: '58%',
+    top: '3%',
+    left: '21%',
     opacity: 0.95,
-    transform: [{ scale: Platform.OS === 'web' ? 1.4 : 1 }],
   },
   modeTextOverlay: {
     width: '100%',
     alignItems: 'center',
     paddingHorizontal: 8,
-    paddingVertical: Platform.OS === 'web' ? 6 : 10,
+    paddingVertical: 10,
     backgroundColor: 'rgba(8, 11, 14, 0.68)',
   },
   modeText: {
@@ -1492,8 +1484,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 1.3,
-    marginTop: Platform.OS === 'web' ? 9 : 26,
-    marginBottom: Platform.OS === 'web' ? 6 : 13,
+    marginTop: 26,
+    marginBottom: 13,
   },
   toolGrid: {
     flexDirection: 'row',
@@ -1501,8 +1493,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   measurementsEntry: {
-    marginTop: Platform.OS === 'web' ? 8 : 18,
-    minHeight: Platform.OS === 'web' ? 52 : 82,
+    marginTop: 18,
+    minHeight: 82,
     borderRadius: 15,
     borderWidth: 1,
     borderColor: GOLD,
@@ -1520,8 +1512,8 @@ const styles = StyleSheet.create({
   measurementsEntryDesc: { color: '#B8B8B8', fontSize: 11, marginTop: 5 },
   measurementsEntryArrow: { color: GOLD, fontSize: 30, fontWeight: '300' },
   measurementGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11, marginTop: 20 },
-  measurementCard: { width: '48%', minHeight: Platform.OS === 'web' ? 66 : 154, borderRadius: 15, borderWidth: 1, borderColor: '#79613A', backgroundColor: '#17191C', padding: 0, overflow: 'hidden' },
-  measurementCardBackground: { flex: 1, minHeight: Platform.OS === 'web' ? 66 : 154, width: '100%', justifyContent: 'flex-end' },
+  measurementCard: { width: '48%', minHeight: 154, borderRadius: 15, borderWidth: 1, borderColor: '#79613A', backgroundColor: '#17191C', padding: 0, overflow: 'hidden' },
+  measurementCardBackground: { flex: 1, minHeight: 154, width: '100%', justifyContent: 'flex-end' },
   measurementCardArtwork: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   measurementTextOverlay: { width: '100%', paddingHorizontal: 9, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8, 11, 14, 0.70)' },
   measurementIcon: { fontSize: 31, marginBottom: 9 },
@@ -1535,9 +1527,9 @@ const styles = StyleSheet.create({
   measurementBackButton: { marginTop: 22, borderRadius: 12, backgroundColor: GOLD, paddingVertical: 14, paddingHorizontal: 20, alignSelf: 'stretch', alignItems: 'center' },
   measurementBackText: { color: '#17130D', fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   toolCard: {
-    width: Platform.OS === 'web' ? '32%' : '48%',
-    height: Platform.OS === 'web' ? 72 : 140,
-    minHeight: Platform.OS === 'web' ? 72 : 140,
+    width: '48%',
+    height: 140,
+    minHeight: 140,
     backgroundColor: '#191e24',
     borderWidth: 1,
     borderColor: '#5b5142',
@@ -1551,20 +1543,17 @@ const styles = StyleSheet.create({
   toolImageBackground: {
     flex: 1,
     height: '100%',
-    minHeight: Platform.OS === 'web' ? 62 : 140,
+    minHeight: 140,
     width: '100%',
     justifyContent: 'flex-end',
   },
   toolBackgroundImage: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
-    height: '100%',
+    top: '5%',
+    left: '24%',
+    width: '52%',
+    height: '58%',
     opacity: 0.88,
-    transform: [{ scale: Platform.OS === 'web' ? 1.22 : 1 }],
     borderRadius: 14,
   },
   toolTextOverlay: {
@@ -1603,7 +1592,7 @@ const styles = StyleSheet.create({
   },
   buildingCard: {
     marginTop: 22,
-    height: Platform.OS === 'web' ? 112 : 150,
+    height: 150,
     borderWidth: 1,
     borderColor: GOLD,
     borderRadius: 16,
