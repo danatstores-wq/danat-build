@@ -780,25 +780,39 @@ export default function BuildingCalculatorScreen({
     return () => clearInterval(interval);
   }, [sponsoredAdVisible, sponsoredCountryAd]);
 
-  const selectCountry = async (countryCode: CountryCode) => {
-    setSelectedCountry(countryCode);
-    setResult(null);
-    setError('');
+  // Fetch a campaign on first entry (default Lebanon) and whenever the
+  // selected market changes. Ignore stale responses after a country switch.
+  useEffect(() => {
+    let cancelled = false;
     setSponsoredCountryAd(null);
     setSponsoredAdVisible(false);
     setSponsoredAdLoading(true);
-    try {
-      const campaign = await getActiveCountryAd(countryCode);
-      if (campaign) {
+
+    getActiveCountryAd(selectedCountry)
+      .then(campaign => {
+        if (cancelled) return;
         setSponsoredCountryAd(campaign);
-        setSponsoredAdVisible(true);
-      }
-    } catch (error) {
-      // Advertising is optional: a campaign lookup failure must never block the calculator.
-      console.warn('Could not load country-sponsored campaign:', error);
-    } finally {
-      setSponsoredAdLoading(false);
-    }
+        setSponsoredAdVisible(Boolean(campaign));
+      })
+      .catch(error => {
+        if (!cancelled) {
+          // Advertising is optional: a lookup failure must never block the calculator.
+          console.warn('Could not load country-sponsored campaign:', error);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSponsoredAdLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCountry]);
+
+  const selectCountry = (countryCode: CountryCode) => {
+    setSelectedCountry(countryCode);
+    setResult(null);
+    setError('');
   };
   const selectedCurrency = COUNTRY_OPTIONS.find(country => country.id === selectedCountry)?.currency ?? 'USD';
 
