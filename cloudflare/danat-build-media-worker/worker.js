@@ -2,7 +2,7 @@
  * Danat Build dedicated advertising Worker.
  *
  * Deploy as: danat-build-media-worker
- * R2 binding: DANAT_ADVERTISING -> existing danat-advertising bucket
+ * R2 binding: DANAT_ADVERTISING -> existing `danat advertising` bucket
  *
  * All Danat Build objects are stored under danat-build/ in the shared bucket.
  * This Worker is separate from danat-media-worker and does not modify it.
