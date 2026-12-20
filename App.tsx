@@ -26,7 +26,7 @@ import { SafeAreaProvider, SafeAreaView as InsetsSafeAreaView } from 'react-nati
 import MyProjectsScreen from './src/components/MyProjectsScreen';
 import MeasurementsToolScreen from './src/components/MeasurementsToolScreen';
 import AdvertiserAdminScreen from './src/components/AdvertiserAdminScreen';
-import { SavedCalculation } from './src/storage/localProjects';
+import { SavedCalculation, mergeGuestProjectsIntoUser } from './src/storage/localProjects';
 import { AppTheme, getThemedStyles } from './src/theme';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './src/firebase';
@@ -125,6 +125,7 @@ export default function App() {
   const [adTrigger, setAdTrigger] = useState(0);
   const [internetRetry, setInternetRetry] = useState(0);
   const [isAdvertiserAdmin, setIsAdvertiserAdmin] = useState(false);
+  const [isGuest, setIsGuest] = useState(false);
   const [countryAd, setCountryAd] = useState<DirectCountryAd | null>(null);
 
   const requestInterstitial = () => setAdTrigger(value => value + 1);
@@ -208,7 +209,9 @@ export default function App() {
         return;
       }
 
+      setIsGuest(false);
       setIsAdvertiserAdmin(user.email?.trim().toLowerCase() === 'danatstores@gmail.com');
+      void mergeGuestProjectsIntoUser(user.uid).catch(error => console.warn('Could not merge guest projects into account:', error));
 
       // Keep the existing email-verification policy for newly registered accounts.
       const accountCreatedAt = user.metadata.creationTime
@@ -271,7 +274,7 @@ export default function App() {
     icon: string
   ) => (
     <Pressable
-      onPress={() => { requestInterstitial(); setScreen(target); }}
+      onPress={() => { requestInterstitial(); if (target === 'profile' && isGuest) setScreen('auth'); else setScreen(target); }}
       style={ui.navItem}
     >
       <Text
@@ -427,6 +430,16 @@ export default function App() {
               </Text>
             </Pressable>
 
+            <Pressable
+              style={[ui.goldButton, { marginTop: 12, backgroundColor: 'transparent', borderWidth: 1, borderColor: GOLD }]}
+              onPress={() => { requestInterstitial(); setIsGuest(true); setScreen('home'); }}
+              accessibilityRole="button"
+            >
+              <Text style={[ui.goldButtonText, { color: GOLD }]}>
+                {tr('CONTINUE AS GUEST', 'المتابعة كزائر', 'CONTINUER EN INVITÉ')}
+              </Text>
+            </Pressable>
+
             <Text style={ui.footerTag}>
               DANAT BUILD • BUILD SMARTER
             </Text>
@@ -435,7 +448,8 @@ export default function App() {
           <AuthScreen
             language={lang}
             theme={theme}
-            onAuthenticated={() => setScreen('home')}
+            onGuestAccess={() => { setIsGuest(true); setScreen('home'); }}
+            onAuthenticated={() => { setIsGuest(false); setScreen('home'); }}
           />
         ) : (
           <View style={ui.screenWrapper}>
@@ -767,6 +781,7 @@ export default function App() {
                   mode={professionalActive ? 'professional' : mode}
                   onSignOut={async () => {
                     await signOut(auth);
+                    setIsGuest(false);
                     setScreen('auth');
                   }}
                 />
