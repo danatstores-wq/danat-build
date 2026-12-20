@@ -151,7 +151,8 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       await processBannerFile(blob, asset.mimeType || 'image/jpeg', asset.fileName || 'banner');
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
+      const browserAlert = (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert;
+      if (typeof browserAlert === 'function') browserAlert(message);
       else Alert.alert('Upload failed', message);
     }
   };
