@@ -1514,7 +1514,7 @@ const styles = StyleSheet.create({
   measurementGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11, marginTop: 20 },
   measurementCard: { width: '48%', minHeight: 154, borderRadius: 15, borderWidth: 1, borderColor: '#79613A', backgroundColor: '#17191C', padding: 0, overflow: 'hidden' },
   measurementCardBackground: { flex: 1, minHeight: 154, width: '100%', justifyContent: 'flex-end' },
-  measurementCardArtwork: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
+  measurementCardArtwork: { position: 'absolute', top: '4%', left: '22%', width: '56%', height: '56%' },
   measurementTextOverlay: { width: '100%', paddingHorizontal: 9, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8, 11, 14, 0.70)' },
   measurementIcon: { fontSize: 31, marginBottom: 9 },
   measurementTitle: { color: GOLD, fontSize: 13, fontWeight: '800', textAlign: 'center' },
