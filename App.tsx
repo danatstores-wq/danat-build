@@ -319,7 +319,7 @@ export default function App() {
         }
         style={ui.toolImageBackground}
         imageStyle={ui.toolBackgroundImage as ImageStyle}
-        resizeMode="contain"
+        resizeMode="stretch"
       >
         <View style={ui.toolTextOverlay}>
           <Text style={ui.toolTitle}>{title(tool)}</Text>
@@ -541,7 +541,7 @@ export default function App() {
                         source={require("./assets/icons/professional.png")}
                         style={ui.modeBackground}
                         imageStyle={ui.modeBackgroundImage as ImageStyle}
-                        resizeMode="contain"
+                        resizeMode="cover"
                       >
                         <View style={ui.modeTextOverlay}>
                           <Text style={ui.modeText}>
@@ -574,7 +574,7 @@ export default function App() {
                         source={require("./assets/icons/homeowner.png")}
                         style={ui.modeBackground}
                         imageStyle={ui.modeBackgroundImage as ImageStyle}
-                        resizeMode="contain"
+                        resizeMode="cover"
                       >
                         <View style={ui.modeTextOverlay}>
                           <Text style={ui.modeText}>
@@ -1458,10 +1458,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
-    width: '84%',
-    height: '78%',
-    top: '3%',
-    left: '8%',
     opacity: 0.95,
   },
   modeTextOverlay: {
@@ -1517,7 +1513,7 @@ const styles = StyleSheet.create({
   measurementGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11, marginTop: 20 },
   measurementCard: { width: '48%', minHeight: 154, borderRadius: 15, borderWidth: 1, borderColor: '#79613A', backgroundColor: '#17191C', padding: 0, overflow: 'hidden' },
   measurementCardBackground: { flex: 1, minHeight: 154, width: '100%', justifyContent: 'flex-end' },
-  measurementCardArtwork: { position: 'absolute', top: '3%', left: '10%', width: '80%', height: '76%' },
+  measurementCardArtwork: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   measurementTextOverlay: { width: '100%', paddingHorizontal: 9, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8, 11, 14, 0.70)' },
   measurementIcon: { fontSize: 31, marginBottom: 9 },
   measurementTitle: { color: GOLD, fontSize: 13, fontWeight: '800', textAlign: 'center' },
@@ -1552,11 +1548,13 @@ const styles = StyleSheet.create({
   },
   toolBackgroundImage: {
     position: 'absolute',
-    top: '4%',
-    left: '8%',
-    width: '84%',
-    height: '78%',
-    opacity: 0.92,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+    opacity: 0.88,
     borderRadius: 14,
   },
   toolTextOverlay: {
