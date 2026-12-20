@@ -1439,8 +1439,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
   },
   modeCard: {
-    flex: 1,
-    minHeight: 158,
+    flex: Platform.OS === 'web' ? 0 : 1,
+    width: Platform.OS === 'web' ? 208 : undefined,
+    height: Platform.OS === 'web' ? 90 : undefined,
+    minHeight: Platform.OS === 'web' ? 90 : 158,
     borderWidth: 1,
     borderColor: '#66553a',
     borderRadius: 16,
@@ -1454,7 +1456,8 @@ const styles = StyleSheet.create({
   },
   modeBackground: {
     width: '100%',
-    minHeight: 156,
+    height: Platform.OS === 'web' ? 90 : undefined,
+    minHeight: Platform.OS === 'web' ? 90 : 156,
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
@@ -1531,9 +1534,9 @@ const styles = StyleSheet.create({
   measurementBackButton: { marginTop: 22, borderRadius: 12, backgroundColor: GOLD, paddingVertical: 14, paddingHorizontal: 20, alignSelf: 'stretch', alignItems: 'center' },
   measurementBackText: { color: '#17130D', fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   toolCard: {
-    width: '48%',
-    height: 140,
-    minHeight: 140,
+    width: Platform.OS === 'web' ? 193 : '48%',
+    height: Platform.OS === 'web' ? 100 : 140,
+    minHeight: Platform.OS === 'web' ? 100 : 140,
     backgroundColor: '#191e24',
     borderWidth: 1,
     borderColor: '#5b5142',
@@ -1547,7 +1550,7 @@ const styles = StyleSheet.create({
   toolImageBackground: {
     flex: 1,
     height: '100%',
-    minHeight: 140,
+    minHeight: Platform.OS === 'web' ? 100 : 140,
     width: '100%',
     justifyContent: 'flex-end',
   },
@@ -1596,7 +1599,7 @@ const styles = StyleSheet.create({
   },
   buildingCard: {
     marginTop: 22,
-    height: 150,
+    height: Platform.OS === 'web' ? 100 : 150,
     borderWidth: 1,
     borderColor: GOLD,
     borderRadius: 16,
