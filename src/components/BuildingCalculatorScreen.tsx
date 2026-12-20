@@ -1829,16 +1829,18 @@ export default function BuildingCalculatorScreen({
           )}
           <Text style={{ color: '#fff', fontSize: 18, fontWeight: '900', marginTop: 13, textAlign: 'center' }}>{sponsoredCountryAd?.advertiserName}</Text>
           <Text style={{ color: '#c7c9cb', fontSize: 12, marginTop: 6, textAlign: 'center' }}>Sponsored for {sponsoredCountryAd?.countryCode}</Text>
-          <Pressable
-            onPress={() => {
-              const url = sponsoredCountryAd?.clickUrl;
-              if (url) Linking.openURL(url).catch(error => console.warn('Could not open advertiser link:', error));
-              setSponsoredAdVisible(false);
-            }}
-            style={{ backgroundColor: GOLD, borderRadius: 11, padding: 14, marginTop: 15, alignItems: 'center' }}
-          >
-            <Text style={{ color: '#17110A', fontWeight: '900' }}>VISIT ADVERTISER</Text>
-          </Pressable>
+          {!!sponsoredCountryAd?.clickUrl && (
+            <Pressable
+              onPress={() => {
+                const url = sponsoredCountryAd?.clickUrl;
+                if (url) Linking.openURL(url).catch(error => console.warn('Could not open advertiser link:', error));
+                setSponsoredAdVisible(false);
+              }}
+              style={{ backgroundColor: GOLD, borderRadius: 11, padding: 14, marginTop: 15, alignItems: 'center' }}
+            >
+              <Text style={{ color: '#17110A', fontWeight: '900' }}>VISIT ADVERTISER</Text>
+            </Pressable>
+          )}
           <Pressable onPress={() => setSponsoredAdVisible(false)} style={{ padding: 11, alignItems: 'center' }}>
             <Text style={{ color: '#c7c9cb', fontSize: 12 }}>Continue to calculator</Text>
           </Pressable>
