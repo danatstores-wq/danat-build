@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { auth } from '../firebase';
 
@@ -72,7 +72,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       setItems(Array.isArray(result.campaigns) ? result.campaigns : []);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (typeof window !== 'undefined') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
+      if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert('Could not load campaigns', message);
     } finally {
       setLoading(false);
@@ -110,11 +110,11 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       });
       setImageUrl(result.url);
       const message = t('Banner uploaded to shared R2 storage.', 'تم رفع الإعلان إلى مساحة R2 المشتركة.', 'Bannière téléversée dans le stockage R2 partagé.');
-      if (typeof window !== 'undefined') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
+      if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert(t('Banner uploaded', 'تم رفع الإعلان', 'Bannière envoyée'), message);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (typeof window !== 'undefined') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
+      if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert(t('Upload failed', 'فشل رفع الصورة', 'Échec du téléversement'), message);
     } finally {
       setUploading(false);
@@ -122,7 +122,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
   };
 
   const uploadBanner = async () => {
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web') {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = 'image/jpeg,image/png,image/webp,image/gif';
@@ -151,7 +151,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       await processBannerFile(blob, asset.mimeType || 'image/jpeg', asset.fileName || 'banner');
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (typeof window !== 'undefined') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
+      if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert('Upload failed', message);
     }
   };
@@ -176,7 +176,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       const message = t('Enter the advertiser, uploaded banner, HTTPS destination, valid dates and a duration from 1 to 300 seconds.',
         'أدخل اسم المعلن وصورة الإعلان ورابط HTTPS وتواريخ صحيحة ومدة بين 1 و300 ثانية.',
         'Saisissez l’annonceur, la bannière, une destination HTTPS, des dates valides et une durée de 1 à 300 secondes.');
-      if (typeof window !== 'undefined') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
+      if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert(t('Check campaign details', 'تحقق من بيانات الحملة', 'Vérifiez les détails'), message);
       return;
     }
@@ -200,11 +200,11 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       setDisplayDurationSeconds('6');
       await load();
       const message = t('Campaign created.', 'تم إنشاء الحملة.', 'Campagne créée.');
-      if (typeof window !== 'undefined') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
+      if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert(message);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (typeof window !== 'undefined') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
+      if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert(t('Could not save', 'تعذر الحفظ', 'Échec de l’enregistrement'), message);
     } finally {
       setSaving(false);
@@ -248,7 +248,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
 
   const confirmRemove = (campaign: Campaign) => {
     const message = t('Delete this campaign and its R2 banner?', 'هل تريد حذف هذه الحملة وصورتها من R2؟', 'Supprimer cette campagne et sa bannière R2 ?');
-    if (typeof window !== 'undefined') {
+    if (Platform.OS === 'web') {
       if (window.confirm(message)) void remove(campaign);
     } else {
       Alert.alert(t('Delete campaign?', 'حذف الحملة؟', 'Supprimer la campagne ?'), message, [
