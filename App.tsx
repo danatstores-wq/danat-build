@@ -1239,16 +1239,19 @@ export default function App() {
 const styles = StyleSheet.create({
   webOuterContainer: {
     flex: 1,
+    width: '100%',
+    minHeight: Platform.OS === 'web' ? '100vh' : undefined,
     backgroundColor: '#030406',
     alignItems: 'center',
     justifyContent: 'center',
   },
   safe: {
     flex: 1,
+    alignSelf: 'center',
     backgroundColor: BG,
     width: '100%',
     maxWidth: 440,
-    maxHeight: Platform.OS === 'web' ? '92%' : '100%',
+    maxHeight: Platform.OS === 'web' ? '92vh' : '100%',
     borderRadius: Platform.OS === 'web' ? 24 : 0,
     overflow: 'hidden',
     borderWidth: Platform.OS === 'web' ? 1 : 0,
