@@ -519,7 +519,7 @@ export default function App() {
                       <Image
                         source={{ uri: countryAd.imageUrl }}
                         resizeMode="cover"
-                        style={{ width: '100%', height: 150 }}
+                        style={{ width: '100%', height: Platform.OS === 'web' ? 58 : 150 }}
                       />
                       <Text style={{ color: '#E9B85D', fontSize: 11, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 7 }}>
                         {tr('SPONSORED', 'إعلان برعاية', 'SPONSORISÉ')} · {countryAd.advertiserName}
@@ -1258,8 +1258,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     backgroundColor: BG,
     width: '100%',
-    maxWidth: 440,
-    maxHeight: '100%',
+    maxWidth: Platform.OS === 'web' ? 1120 : 440,
+    maxHeight: Platform.OS === 'web' ? ('100vh' as any) : '100%',
     borderRadius: Platform.OS === 'web' ? 24 : 0,
     overflow: 'hidden',
     borderWidth: Platform.OS === 'web' ? 1 : 0,
@@ -1276,9 +1276,9 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   page: {
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 28,
+    paddingHorizontal: Platform.OS === 'web' ? 24 : 18,
+    paddingTop: Platform.OS === 'web' ? 6 : 12,
+    paddingBottom: Platform.OS === 'web' ? 8 : 28,
   },
   welcome: {
     flexGrow: 1,
@@ -1393,10 +1393,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingBottom: 16,
+    paddingBottom: Platform.OS === 'web' ? 5 : 16,
     borderBottomWidth: 1,
     borderBottomColor: '#4b3c25',
-    marginBottom: 20,
+    marginBottom: Platform.OS === 'web' ? 6 : 20,
   },
   backIcon: {
     fontSize: 29,
@@ -1410,8 +1410,8 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   innerBrandLogo: {
-    width: 150,
-    height: 65,
+    width: Platform.OS === 'web' ? 124 : 150,
+    height: Platform.OS === 'web' ? 46 : 65,
     alignSelf: 'center',
   },
   topSub: {
@@ -1425,30 +1425,30 @@ const styles = StyleSheet.create({
     color: GOLD,
   },
   welcomeArabic: {
-    fontSize: 22,
+    fontSize: Platform.OS === 'web' ? 18 : 22,
     color: '#fff',
     fontWeight: '800',
     textAlign: 'center',
-    marginTop: 6,
+    marginTop: Platform.OS === 'web' ? 0 : 6,
   },
   centerMuted: {
     color: '#b7bbc0',
     fontSize: 12,
     textAlign: 'center',
-    marginTop: 5,
+    marginTop: Platform.OS === 'web' ? 1 : 5,
     lineHeight: 19,
   },
   modeRow: {
     flexDirection: 'row',
     gap: 12,
-    marginTop: 20,
+    marginTop: Platform.OS === 'web' ? 8 : 20,
   },
   rowRTL: {
     flexDirection: 'row-reverse',
   },
   modeCard: {
     flex: 1,
-    minHeight: Platform.OS === 'web' ? 64 : 158,
+    minHeight: Platform.OS === 'web' ? 76 : 158,
     borderWidth: 1,
     borderColor: '#66553a',
     borderRadius: 16,
@@ -1462,7 +1462,7 @@ const styles = StyleSheet.create({
   },
   modeBackground: {
     width: '100%',
-    minHeight: Platform.OS === 'web' ? 62 : 156,
+    minHeight: Platform.OS === 'web' ? 74 : 156,
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
@@ -1492,8 +1492,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 1.3,
-    marginTop: 26,
-    marginBottom: 13,
+    marginTop: Platform.OS === 'web' ? 9 : 26,
+    marginBottom: Platform.OS === 'web' ? 6 : 13,
   },
   toolGrid: {
     flexDirection: 'row',
@@ -1501,8 +1501,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   measurementsEntry: {
-    marginTop: 18,
-    minHeight: Platform.OS === 'web' ? 56 : 82,
+    marginTop: Platform.OS === 'web' ? 8 : 18,
+    minHeight: Platform.OS === 'web' ? 52 : 82,
     borderRadius: 15,
     borderWidth: 1,
     borderColor: GOLD,
@@ -1535,9 +1535,9 @@ const styles = StyleSheet.create({
   measurementBackButton: { marginTop: 22, borderRadius: 12, backgroundColor: GOLD, paddingVertical: 14, paddingHorizontal: 20, alignSelf: 'stretch', alignItems: 'center' },
   measurementBackText: { color: '#17130D', fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   toolCard: {
-    width: '48%',
-    height: Platform.OS === 'web' ? 62 : 140,
-    minHeight: Platform.OS === 'web' ? 62 : 140,
+    width: Platform.OS === 'web' ? '32%' : '48%',
+    height: Platform.OS === 'web' ? 72 : 140,
+    minHeight: Platform.OS === 'web' ? 72 : 140,
     backgroundColor: '#191e24',
     borderWidth: 1,
     borderColor: '#5b5142',
