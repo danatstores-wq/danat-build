@@ -62,9 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           node -e 'const c=require("./app.config.js")({config:require("./app.json").expo || {}}); if (c.ios?.supportsTablet !== false) { console.error("iPad support must remain disabled."); process.exit(1); } console.log("Confirmed: iPhone-only configuration; iPad support disabled.");'
-          INFO_PLIST="$(find ios -path '*/DanatBuild/Info.plist' -o -path '*/Info.plist' | head -n 1)"
-          test -n "$INFO_PLIST" || { echo "Generated iOS Info.plist not found."; exit 1; }
-          /usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' "$INFO_PLIST"
+          echo "The generated native project will be checked again after Xcode archives the app."
 
       - name: Install CocoaPods
         working-directory: ios
@@ -100,6 +98,21 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
             archive
+
+      - name: Verify archived app supports iPhone only
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PLIST="$(find "$RUNNER_TEMP/DanatBuild.xcarchive/Products/Applications" -maxdepth 2 -name Info.plist -print -quit)"
+          test -n "$APP_PLIST" || { echo "Archived app Info.plist not found."; exit 1; }
+          DEVICE_FAMILY="$(/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' "$APP_PLIST")"
+          echo "$DEVICE_FAMILY"
+          echo "$DEVICE_FAMILY" | grep -Eq '(^|[[:space:]])1([[:space:]]|$)' || { echo "iPhone device family is missing."; exit 1; }
+          if echo "$DEVICE_FAMILY" | grep -Eq '(^|[[:space:]])2([[:space:]]|$)'; then
+            echo "iPad device family is present; refusing to upload."
+            exit 1
+          fi
+          echo "Confirmed: archived IPA is iPhone-only; iPad support is disabled."
 
       - name: Create App Store export options
         shell: bash
