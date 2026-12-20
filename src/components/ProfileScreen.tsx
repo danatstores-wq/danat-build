@@ -118,8 +118,12 @@ export default function ProfileScreen({
       if (!response.ok || result.success !== true) {
         throw new Error(result.error || t('Account deletion failed. Please try again.', 'تعذر حذف الحساب. حاول مرة أخرى.', 'La suppression du compte a échoué. Réessayez.'));
       }
-      await AsyncStorage.removeItem('danatBuildProjects:' + user.uid);
-      await AsyncStorage.removeItem('danatBuildRememberMe');
+      try {
+        await AsyncStorage.removeItem('danatBuildProjects:' + user.uid);
+        await AsyncStorage.removeItem('danatBuildRememberMe');
+      } catch (storageError) {
+        console.warn('Account was deleted, but local project cleanup reported an error:', storageError);
+      }
       setShowDeletePrompt(false);
       await onSignOut();
     } catch (e: any) {
