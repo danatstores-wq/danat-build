@@ -36,7 +36,6 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
   const [advertiserName, setAdvertiserName] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [clickUrl, setClickUrl] = useState('');
-  const [displayDurationSeconds, setDisplayDurationSeconds] = useState('6');
   const [startsAt, setStartsAt] = useState(new Date().toISOString().slice(0, 10));
   const [endsAt, setEndsAt] = useState(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
   const [saving, setSaving] = useState(false);
@@ -170,13 +169,12 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
   const save = async () => {
     const start = new Date(startsAt + 'T00:00:00');
     const end = new Date(endsAt + 'T23:59:59.999');
-    const duration = Number(displayDurationSeconds);
     if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl) || (clickUrl.trim() !== '' && !/^https:\/\//i.test(clickUrl)) ||
         !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start ||
         !/^\d+$/.test(displayDurationSeconds) || !Number.isInteger(duration) || duration < 1 || duration > 300) {
-      const message = t('Enter the advertiser, uploaded banner, optional HTTPS website, valid dates and a duration from 1 to 300 seconds.',
-        'أدخل اسم المعلن وصورة الإعلان ورابط الموقع الاختياري بصيغة HTTPS وتواريخ صحيحة ومدة بين 1 و300 ثانية.',
-        'Saisissez l’annonceur, la bannière, un site HTTPS facultatif, des dates valides et une durée de 1 à 300 secondes.');
+      const message = t('Enter the advertiser, uploaded banner, an optional HTTPS destination URL, and valid dates.',
+        'أدخل اسم المعلن وصورة الإعلان ورابط الوجهة الاختياري بصيغة HTTPS وتواريخ صحيحة.',
+        'Saisissez l’annonceur, la bannière, une URL de destination HTTPS facultative et des dates valides.');
       if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert(t('Check campaign details', 'تحقق من بيانات الحملة', 'Vérifiez les détails'), message);
       return;
@@ -189,7 +187,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       id, countryCode, advertiserName: advertiserName.trim(), mediaType: 'image',
       mediaUrl: imageUrl.trim(), destinationUrl: clickUrl.trim(),
       startsAt: startIso, endsAt: endIso, status: 'active',
-      displayDurationSeconds: duration,
+      displayDurationSeconds: 6,
     };
 
     setSaving(true);
@@ -198,7 +196,6 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       setAdvertiserName('');
       setImageUrl('');
       setClickUrl('');
-      setDisplayDurationSeconds('6');
       await load();
       const message = t('Campaign created.', 'تم إنشاء الحملة.', 'Campagne créée.');
       if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
@@ -283,8 +280,8 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       {imageUrl ? <Image source={{ uri: imageUrl }} resizeMode="contain" style={{ width: '100%', height: 150, marginTop: 10, borderRadius: 9, backgroundColor: '#252b32' }} /> : null}
       <Text style={{ color: '#aaa', fontSize: 12, marginTop: 6 }}>{t('JPG, PNG, WebP or GIF · maximum 8 MB · 16:9 recommended', 'JPG أو PNG أو WebP أو GIF · الحد الأقصى 8 ميغابايت · يفضل 16:9', 'JPG, PNG, WebP ou GIF · 8 Mo maximum · format 16:9 conseillé')}</Text>
       {field(t('Or paste an existing HTTPS banner URL', 'أو أدخل رابط صورة HTTPS', 'Ou collez une URL HTTPS existante'), imageUrl, setImageUrl, 'https://example.com/banner.jpg')}
-      {field(t('Advertiser website (optional)', 'موقع المعلن (اختياري)', 'Site web de l’annonceur (facultatif)'), clickUrl, setClickUrl, 'https://company.com')}
-      {field(t('Display duration (seconds, 1–300)', 'مدة العرض (بالثواني، 1–300)', 'Durée d’affichage (secondes, 1–300)'), displayDurationSeconds, setDisplayDurationSeconds, '6')}
+      {field(t('Destination URL (optional)', 'رابط الوجهة (اختياري)', 'URL de destination (facultative)'), clickUrl, setClickUrl, 'https://company.com')}
+      <Text style={{ color: '#aaa', fontSize: 12, marginTop: 8 }}>{t('Each campaign is displayed for 6 seconds. A destination URL is only used when a visitor taps the banner.', 'يُعرض كل إعلان لمدة 6 ثوانٍ. يُستخدم رابط الوجهة فقط عند الضغط على الصورة.', 'Chaque campagne s’affiche pendant 6 secondes. L’URL de destination est utilisée uniquement si le visiteur appuie sur la bannière.')}</Text>
       {field(t('Start date (YYYY-MM-DD)', 'تاريخ البداية', 'Date de début'), startsAt, setStartsAt, '2026-12-18')}
       {field(t('End date (YYYY-MM-DD)', 'تاريخ الانتهاء', 'Date de fin'), endsAt, setEndsAt, '2027-01-18')}
       <Pressable disabled={saving || uploading} onPress={save} style={{ backgroundColor: '#E9B85D', borderRadius: 10, padding: 14, alignItems: 'center', marginTop: 18, opacity: saving || uploading ? 0.6 : 1 }}>
