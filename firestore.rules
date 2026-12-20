@@ -34,7 +34,11 @@ service cloud.firestore {
         && request.resource.data.constructionDisclaimerVersion == '2026-11-26'
         && request.resource.data.constructionDisclaimerAcceptedAt == request.time;
 
-      allow update, delete: if false;
+      allow update: if false;
+
+      // A signed-in user may delete only their own profile during account deletion.
+      allow delete: if signedIn()
+        && request.auth.uid == userId;
     }
 
     match /{document=**} {
