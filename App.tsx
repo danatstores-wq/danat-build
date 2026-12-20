@@ -30,6 +30,7 @@ import { SavedCalculation } from './src/storage/localProjects';
 import { AppTheme, getThemedStyles } from './src/theme';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './src/firebase';
+import { DirectCountryAd, getActiveCountryAd } from './src/ads/directCountryAds';
 
 type Language = 'en' | 'ar' | 'fr';
 type Screen = 'welcome' | 'auth' | 'home' | 'calculator' | 'building' | 'measurements' | 'measurementTool' | 'favorites' | 'menu' | 'profile' | 'about' | 'guide' | 'settings' | 'projects' | 'contact' | 'advertisers';
@@ -124,6 +125,7 @@ export default function App() {
   const [adTrigger, setAdTrigger] = useState(0);
   const [internetRetry, setInternetRetry] = useState(0);
   const [isAdvertiserAdmin, setIsAdvertiserAdmin] = useState(false);
+  const [countryAd, setCountryAd] = useState<DirectCountryAd | null>(null);
 
   const requestInterstitial = () => setAdTrigger(value => value + 1);
 
@@ -150,6 +152,31 @@ export default function App() {
     const interval = setInterval(checkInternet, 15000);
     return () => { mounted = false; clearInterval(interval); };
   }, [internetRetry]);
+
+  useEffect(() => {
+    if (internetStatus !== 'online') {
+      setCountryAd(null);
+      return;
+    }
+
+    let mounted = true;
+    const loadCountryAd = async () => {
+      try {
+        const ad = await getActiveCountryAd();
+        if (mounted) setCountryAd(ad);
+      } catch (error) {
+        console.warn('Could not load country-sponsored campaign:', error);
+        if (mounted) setCountryAd(null);
+      }
+    };
+
+    void loadCountryAd();
+    const interval = setInterval(() => { void loadCountryAd(); }, 5 * 60 * 1000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
+  }, [internetStatus]);
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -455,6 +482,28 @@ export default function App() {
                       'Choisissez votre mode'
                     )}
                   </Text>
+
+                  {countryAd && (
+                    <Pressable
+                      onPress={() => {
+                        Linking.openURL(countryAd.clickUrl).catch(error =>
+                          console.warn('Could not open sponsored advertiser link:', error)
+                        );
+                      }}
+                      accessibilityRole="link"
+                      accessibilityLabel={`Sponsored advertisement from ${countryAd.advertiserName}`}
+                      style={{ marginTop: 14, marginBottom: 12, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#655235', backgroundColor: '#171d23' }}
+                    >
+                      <Image
+                        source={{ uri: countryAd.imageUrl }}
+                        resizeMode="cover"
+                        style={{ width: '100%', height: 150 }}
+                      />
+                      <Text style={{ color: '#E9B85D', fontSize: 11, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 7 }}>
+                        {tr('SPONSORED', 'إعلان برعاية', 'SPONSORISÉ')} · {countryAd.advertiserName}
+                      </Text>
+                    </Pressable>
+                  )}
 
                   <View
                     style={[
