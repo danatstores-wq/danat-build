@@ -253,14 +253,16 @@ async function handleCampaigns(request, env, adminMode) {
     }
     if (adminMode) return json(manifest);
 
-    const country = (new URL(request.url).searchParams.get("country") || "").toUpperCase();
-    if (!COUNTRIES.has(country)) return json({ campaigns: [] });
+    const requestedCountry = (new URL(request.url).searchParams.get("country") || "").toUpperCase();
+    const edgeCountry = String(request.cf?.country || "").toUpperCase();
+    const country = requestedCountry || edgeCountry;
+    if (!COUNTRIES.has(country)) return json({ version: 1, countryCode: null, campaigns: [] });
     const now = Date.now();
     const campaigns = manifest.campaigns.filter((item) =>
       item && item.countryCode === country && item.status === "active" &&
       Date.parse(item.startsAt) <= now && Date.parse(item.endsAt) >= now
     );
-    return json({ version: 1, campaigns }, 200, { "Cache-Control": "public, max-age=60" });
+    return json({ version: 1, countryCode: country, campaigns }, 200, { "Cache-Control": "public, max-age=60" });
   }
 
   if (!adminMode || request.method !== "PUT") return json({ error: "Method not allowed" }, 405);
