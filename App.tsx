@@ -1440,7 +1440,7 @@ const styles = StyleSheet.create({
   },
   modeCard: {
     flex: 1,
-    minHeight: 158,
+    minHeight: Platform.OS === 'web' ? 120 : 158,
     borderWidth: 1,
     borderColor: '#66553a',
     borderRadius: 16,
@@ -1454,7 +1454,7 @@ const styles = StyleSheet.create({
   },
   modeBackground: {
     width: '100%',
-    minHeight: 156,
+    minHeight: Platform.OS === 'web' ? 118 : 156,
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
@@ -1511,8 +1511,8 @@ const styles = StyleSheet.create({
   measurementsEntryDesc: { color: '#B8B8B8', fontSize: 11, marginTop: 5 },
   measurementsEntryArrow: { color: GOLD, fontSize: 30, fontWeight: '300' },
   measurementGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11, marginTop: 20 },
-  measurementCard: { width: '48%', minHeight: 154, borderRadius: 15, borderWidth: 1, borderColor: '#79613A', backgroundColor: '#17191C', padding: 0, overflow: 'hidden' },
-  measurementCardBackground: { flex: 1, minHeight: 154, width: '100%', justifyContent: 'flex-end' },
+  measurementCard: { width: '48%', minHeight: Platform.OS === 'web' ? 120 : 154, borderRadius: 15, borderWidth: 1, borderColor: '#79613A', backgroundColor: '#17191C', padding: 0, overflow: 'hidden' },
+  measurementCardBackground: { flex: 1, minHeight: Platform.OS === 'web' ? 120 : 154, width: '100%', justifyContent: 'flex-end' },
   measurementCardArtwork: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   measurementTextOverlay: { width: '100%', paddingHorizontal: 9, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8, 11, 14, 0.70)' },
   measurementIcon: { fontSize: 31, marginBottom: 9 },
@@ -1527,8 +1527,8 @@ const styles = StyleSheet.create({
   measurementBackText: { color: '#17130D', fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   toolCard: {
     width: '48%',
-    height: 140,
-    minHeight: 140,
+    height: Platform.OS === 'web' ? 108 : 140,
+    minHeight: Platform.OS === 'web' ? 108 : 140,
     backgroundColor: '#191e24',
     borderWidth: 1,
     borderColor: '#5b5142',
@@ -1542,7 +1542,7 @@ const styles = StyleSheet.create({
   toolImageBackground: {
     flex: 1,
     height: '100%',
-    minHeight: 140,
+    minHeight: Platform.OS === 'web' ? 108 : 140,
     width: '100%',
     justifyContent: 'flex-end',
   },
