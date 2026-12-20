@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
+  ScrollView,
   Text,
   Pressable,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   TextInput,
 } from 'react-native';
 import { deleteDoc, doc, getDoc } from 'firebase/firestore';
@@ -61,11 +61,8 @@ export default function ProfileScreen({
         if (snapshot.exists()) {
           setProfile(snapshot.data());
         } else {
-          setError(t(
-            'Profile not found.',
-            'لم يتم العثور على الملف الشخصي.',
-            'Profil introuvable.'
-          ));
+          // A missing Firestore profile must not block account management.
+          setProfile(null);
         }
       } catch (e: any) {
         console.error('Profile loading error:', e);
@@ -100,7 +97,11 @@ export default function ProfileScreen({
     try {
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, deletePassword));
       // Delete the user's Firestore profile while the authenticated session is still valid.
-      await deleteDoc(doc(db, 'users', user.uid));
+      const profileRef = doc(db, 'users', user.uid);
+      const profileSnapshot = await getDoc(profileRef);
+      if (profileSnapshot.exists()) {
+        await deleteDoc(profileRef);
+      }
       // Password reauthentication above satisfies Firebase's recent-login requirement.
       await deleteUser(user);
       try {
@@ -129,7 +130,7 @@ export default function ProfileScreen({
     : t('Not available', 'غير متوفر', 'Non disponible');
 
   return (
-    <View style={ui.container}>
+    <ScrollView style={ui.screen} contentContainerStyle={ui.container} keyboardShouldPersistTaps="always">
       <Text style={ui.brand}>DANAT BUILD</Text>
 
       <Text style={ui.heading}>
@@ -138,17 +139,16 @@ export default function ProfileScreen({
 
       {loading ? (
         <ActivityIndicator color={GOLD} size="large" />
-      ) : error ? (
-        <Text style={ui.error}>{error}</Text>
       ) : (
         <>
           <View style={ui.avatar}>
             <Text style={ui.avatarText}>
-              {(profile?.email || 'U').charAt(0).toUpperCase()}
+              {(profile?.email || auth.currentUser?.email || 'U').charAt(0).toUpperCase()}
             </Text>
           </View>
 
-          <Text style={ui.email}>{profile?.email}</Text>
+          <Text style={ui.email}>{profile?.email || auth.currentUser?.email || ''}</Text>
+          {!!error && <Text style={ui.error}>{error}</Text>}
 
           <View style={ui.card}>
             <Text style={ui.label}>
@@ -213,11 +213,12 @@ export default function ProfileScreen({
           <Text style={ui.deleteAccountText}>{t('DELETE ACCOUNT', 'حذف الحساب', 'SUPPRIMER LE COMPTE')}</Text>
         </Pressable>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, width: '100%' },
   container: {
     flex: 1,
     backgroundColor: '#080B0E',
@@ -308,13 +309,13 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     fontSize: 13,
   },
-  deleteAccount: { width: '100%', borderWidth: 1, borderColor: '#9a4545', borderRadius: 12, padding: 14, alignItems: 'center', marginTop: 12, backgroundColor: '#241516' },
+  deleteAccount: { width: '100%', zIndex: 20, elevation: 8, borderWidth: 1, borderColor: '#9a4545', borderRadius: 12, padding: 14, alignItems: 'center', marginTop: 12, backgroundColor: '#241516' },
   deleteAccountText: { color: '#ff9b9b', fontWeight: '900', fontSize: 12 },
   deletePanel: { width: '100%', marginTop: 14, padding: 15, borderRadius: 12, backgroundColor: '#211719', borderWidth: 1, borderColor: '#9a4545', gap: 10 },
   deleteHeading: { color: '#ffb0b0', fontSize: 14, fontWeight: '900', textAlign: 'center' },
   deleteHint: { color: '#ddd', fontSize: 11, lineHeight: 17, textAlign: 'center' },
   deleteInput: { color: '#fff', backgroundColor: '#111519', borderWidth: 1, borderColor: '#665050', borderRadius: 8, padding: 12 },
-  deleteButton: { backgroundColor: '#8e3030', borderRadius: 9, padding: 13, alignItems: 'center' },
+  deleteButton: { zIndex: 20, elevation: 8, backgroundColor: '#8e3030', borderRadius: 9, padding: 13, alignItems: 'center' },
   deleteButtonText: { color: '#fff', fontSize: 12, fontWeight: '900' },
   cancelDelete: { color: '#ddd', textAlign: 'center', padding: 8, fontSize: 12 },
 
