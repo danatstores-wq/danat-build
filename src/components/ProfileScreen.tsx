@@ -79,18 +79,10 @@ export default function ProfileScreen({
   }, []);
 
   const confirmDeleteAccount = () => {
-    Alert.alert(
-      t('Delete your account permanently?', 'حذف حسابك نهائياً؟', 'Supprimer définitivement votre compte ?'),
-      t(
-        'This permanently deletes your Danat Build sign-in account and profile. Your saved projects on this device will also be removed. This cannot be undone.',
-        'سيؤدي ذلك إلى حذف حساب Danat Build وملفك الشخصي نهائياً، كما ستُحذف المشاريع المحفوظة على هذا الجهاز. لا يمكن التراجع عن ذلك.',
-        'Cette action supprime définitivement votre compte Danat Build et votre profil. Les projets enregistrés sur cet appareil seront également supprimés. Cette action est irréversible.'
-      ),
-      [
-        { text: t('Cancel', 'إلغاء', 'Annuler'), style: 'cancel' },
-        { text: t('Continue', 'متابعة', 'Continuer'), style: 'destructive', onPress: () => { setDeleteError(''); setDeletePassword(''); setShowDeletePrompt(true); } },
-      ]
-    );
+    // Use an in-screen confirmation instead of Alert.alert so this also works on web.
+    setDeleteError('');
+    setDeletePassword('');
+    setShowDeletePrompt(true);
   };
 
   const deleteAccount = async () => {
