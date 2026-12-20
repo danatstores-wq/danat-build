@@ -353,7 +353,13 @@ export default function App() {
     <SafeAreaProvider>
       <View style={ui.webOuterContainer}>
         <InsetsSafeAreaView
-          style={{ flex: 1, width: '100%' }}
+          style={{
+            flex: 1,
+            width: '100%',
+            maxWidth: Platform.OS === 'web' ? 440 : undefined,
+            height: Platform.OS === 'web' ? ('92vh' as any) : undefined,
+            alignSelf: 'center',
+          }}
           edges={Platform.OS === 'android' ? ['bottom'] : []}
         >
           <SafeAreaView style={ui.safe}>
@@ -1239,7 +1245,10 @@ export default function App() {
 const styles = StyleSheet.create({
   webOuterContainer: {
     flex: 1,
+    width: '100%',
+    minHeight: Platform.OS === 'web' ? ('100vh' as any) : undefined,
     backgroundColor: '#030406',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
