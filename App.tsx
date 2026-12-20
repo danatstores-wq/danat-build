@@ -1448,7 +1448,7 @@ const styles = StyleSheet.create({
   },
   modeCard: {
     flex: 1,
-    minHeight: Platform.OS === 'web' ? 76 : 158,
+    minHeight: Platform.OS === 'web' ? 60 : 158,
     borderWidth: 1,
     borderColor: '#66553a',
     borderRadius: 16,
@@ -1462,7 +1462,7 @@ const styles = StyleSheet.create({
   },
   modeBackground: {
     width: '100%',
-    minHeight: Platform.OS === 'web' ? 74 : 156,
+    minHeight: Platform.OS === 'web' ? 58 : 156,
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
@@ -1473,7 +1473,7 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     paddingHorizontal: 8,
-    paddingVertical: Platform.OS === 'web' ? 6 : 10,
+    paddingVertical: Platform.OS === 'web' ? 4 : 10,
     backgroundColor: 'rgba(8, 11, 14, 0.68)',
   },
   modeText: {
@@ -1502,7 +1502,7 @@ const styles = StyleSheet.create({
   },
   measurementsEntry: {
     marginTop: Platform.OS === 'web' ? 8 : 18,
-    minHeight: Platform.OS === 'web' ? 52 : 82,
+    minHeight: Platform.OS === 'web' ? 44 : 82,
     borderRadius: 15,
     borderWidth: 1,
     borderColor: GOLD,
@@ -1510,12 +1510,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 15,
-    paddingVertical: 12,
+    paddingVertical: Platform.OS === 'web' ? 5 : 12,
     gap: 13,
   },
-  measurementsEntryIcon: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#292318', alignItems: 'center', justifyContent: 'center' },
-  measurementsEntryEmoji: { fontSize: 26 },
-  measurementsEntryArtwork: { width: 44, height: 44 },
+  measurementsEntryIcon: { width: Platform.OS === 'web' ? 36 : 48, height: Platform.OS === 'web' ? 36 : 48, borderRadius: 12, backgroundColor: '#292318', alignItems: 'center', justifyContent: 'center' },
+  measurementsEntryEmoji: { fontSize: Platform.OS === 'web' ? 20 : 26 },
+  measurementsEntryArtwork: { width: Platform.OS === 'web' ? 34 : 44, height: Platform.OS === 'web' ? 34 : 44 },
   measurementsEntryTitle: { color: GOLD, fontSize: 15, fontWeight: '900', letterSpacing: 1.1 },
   measurementsEntryDesc: { color: '#B8B8B8', fontSize: 11, marginTop: 5 },
   measurementsEntryArrow: { color: GOLD, fontSize: 30, fontWeight: '300' },
@@ -1535,9 +1535,9 @@ const styles = StyleSheet.create({
   measurementBackButton: { marginTop: 22, borderRadius: 12, backgroundColor: GOLD, paddingVertical: 14, paddingHorizontal: 20, alignSelf: 'stretch', alignItems: 'center' },
   measurementBackText: { color: '#17130D', fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   toolCard: {
-    width: Platform.OS === 'web' ? '32%' : '48%',
-    height: Platform.OS === 'web' ? 72 : 140,
-    minHeight: Platform.OS === 'web' ? 72 : 140,
+    width: Platform.OS === 'web' ? '30%' : '48%',
+    height: Platform.OS === 'web' ? 58 : 140,
+    minHeight: Platform.OS === 'web' ? 58 : 140,
     backgroundColor: '#191e24',
     borderWidth: 1,
     borderColor: '#5b5142',
@@ -1551,7 +1551,7 @@ const styles = StyleSheet.create({
   toolImageBackground: {
     flex: 1,
     height: '100%',
-    minHeight: Platform.OS === 'web' ? 62 : 140,
+    minHeight: Platform.OS === 'web' ? 58 : 140,
     width: '100%',
     justifyContent: 'flex-end',
   },
@@ -1570,7 +1570,7 @@ const styles = StyleSheet.create({
   toolTextOverlay: {
     width: '100%',
     paddingHorizontal: 9,
-    paddingVertical: 12,
+    paddingVertical: Platform.OS === 'web' ? 5 : 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(8, 11, 14, 0.68)',
