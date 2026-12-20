@@ -173,9 +173,9 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
     if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl) || !/^https:\/\//i.test(clickUrl) ||
         !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start ||
         !/^\d+$/.test(displayDurationSeconds) || !Number.isInteger(duration) || duration < 1 || duration > 300) {
-      const message = t('Enter the advertiser, uploaded banner, HTTPS destination, valid dates and a duration from 1 to 300 seconds.',
-        'أدخل اسم المعلن وصورة الإعلان ورابط HTTPS وتواريخ صحيحة ومدة بين 1 و300 ثانية.',
-        'Saisissez l’annonceur, la bannière, une destination HTTPS, des dates valides et une durée de 1 à 300 secondes.');
+      const message = t('Enter the advertiser, uploaded banner, optional HTTPS website, valid dates and a duration from 1 to 300 seconds.',
+        'أدخل اسم المعلن وصورة الإعلان ورابط الموقع الاختياري بصيغة HTTPS وتواريخ صحيحة ومدة بين 1 و300 ثانية.',
+        'Saisissez l’annonceur, la bannière, un site HTTPS facultatif, des dates valides et une durée de 1 à 300 secondes.');
       if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert(t('Check campaign details', 'تحقق من بيانات الحملة', 'Vérifiez les détails'), message);
       return;
@@ -282,7 +282,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       {imageUrl ? <Image source={{ uri: imageUrl }} resizeMode="contain" style={{ width: '100%', height: 150, marginTop: 10, borderRadius: 9, backgroundColor: '#252b32' }} /> : null}
       <Text style={{ color: '#aaa', fontSize: 12, marginTop: 6 }}>{t('JPG, PNG, WebP or GIF · maximum 8 MB · 16:9 recommended', 'JPG أو PNG أو WebP أو GIF · الحد الأقصى 8 ميغابايت · يفضل 16:9', 'JPG, PNG, WebP ou GIF · 8 Mo maximum · format 16:9 conseillé')}</Text>
       {field(t('Or paste an existing HTTPS banner URL', 'أو أدخل رابط صورة HTTPS', 'Ou collez une URL HTTPS existante'), imageUrl, setImageUrl, 'https://example.com/banner.jpg')}
-      {field(t('Destination HTTPS URL', 'رابط الوجهة HTTPS', 'URL HTTPS de destination'), clickUrl, setClickUrl, 'https://company.com')}
+      {field(t('Advertiser website (optional)', 'موقع المعلن (اختياري)', 'Site web de l’annonceur (facultatif)'), clickUrl, setClickUrl, 'https://company.com')}
       {field(t('Display duration (seconds, 1–300)', 'مدة العرض (بالثواني، 1–300)', 'Durée d’affichage (secondes, 1–300)'), displayDurationSeconds, setDisplayDurationSeconds, '6')}
       {field(t('Start date (YYYY-MM-DD)', 'تاريخ البداية', 'Date de début'), startsAt, setStartsAt, '2026-12-18')}
       {field(t('End date (YYYY-MM-DD)', 'تاريخ الانتهاء', 'Date de fin'), endsAt, setEndsAt, '2027-01-18')}
