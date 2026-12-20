@@ -9,8 +9,8 @@ import {
   Alert,
   TextInput,
 } from 'react-native';
-import { doc, getDoc } from 'firebase/firestore';
-import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
+import { deleteDoc, doc, getDoc } from 'firebase/firestore';
+import { deleteUser, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { auth } from '../firebase';
 import { db } from '../firestore';
 import { getThemedStyles } from '../theme';
@@ -23,7 +23,6 @@ type Props = {
 };
 
 const GOLD = '#E9B85D';
-const ACCOUNT_DELETION_WORKER = 'https://danat-build-account-deletion-worker.danatstores.workers.dev';
 
 export default function ProfileScreen({
   language,
@@ -108,19 +107,15 @@ export default function ProfileScreen({
     setDeleteError('');
     try {
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, deletePassword));
-      const token = await user.getIdToken(true);
-      const response = await fetch(ACCOUNT_DELETION_WORKER + '/v1/danat-build/account/delete', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || result.success !== true) {
-        throw new Error(result.error || t('Account deletion failed. Please try again.', 'تعذر حذف الحساب. حاول مرة أخرى.', 'La suppression du compte a échoué. Réessayez.'));
-      }
+      // Delete the user's Firestore profile while the authenticated session is still valid.
+      await deleteDoc(doc(db, 'users', user.uid));
+      // Password reauthentication above satisfies Firebase's recent-login requirement.
+      await deleteUser(user);
       try {
-        await AsyncStorage.removeItem('danatBuildProjects:' + user.uid);
-        await AsyncStorage.removeItem('danatBuildRememberMe');
+        await AsyncStorage.multiRemove([
+          'danatBuildProjects:' + user.uid,
+          'danatBuildRememberMe',
+        ]);
       } catch (storageError) {
         console.warn('Account was deleted, but local project cleanup reported an error:', storageError);
       }
