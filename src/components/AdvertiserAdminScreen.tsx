@@ -17,7 +17,7 @@ type Campaign = {
   displayDurationSeconds: number;
 };
 
-const WORKER = 'https://danat-media-worker.danatstores.workers.dev';
+const WORKER = 'https://danat-build-media-worker.danatstores.workers.dev';
 const APP_ID = 'danat-build';
 const countries = ['LB', 'AE', 'SA', 'QA', 'KW', 'OM', 'BH', 'EG', 'IQ'];
 const MAX_BANNER_BYTES = 8 * 1024 * 1024;
