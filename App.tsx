@@ -574,7 +574,7 @@ export default function App() {
                         source={require("./assets/icons/homeowner.png")}
                         style={ui.modeBackground}
                         imageStyle={ui.modeBackgroundImage as ImageStyle}
-                        resizeMode="contain"
+                        resizeMode="cover"
                       >
                         <View style={ui.modeTextOverlay}>
                           <Text style={ui.modeText}>
@@ -650,7 +650,7 @@ export default function App() {
                     <View style={ui.measurementsEntryIcon}>
                       <Image
                         source={require('./assets/measurements/measurement.png')}
-                        style={ui.measurementsEntryArtwork}
+                        style={ui.measurementsEntryArtwork as ImageStyle}
                         resizeMode="contain"
                       />
                     </View>
@@ -1239,10 +1239,10 @@ export default function App() {
 const styles = StyleSheet.create({
   webOuterContainer: {
     flex: 1,
-    width: Platform.OS === 'web' ? '100vw' : '100%',
-    minWidth: Platform.OS === 'web' ? '100vw' : undefined,
-    height: Platform.OS === 'web' ? '100vh' : '100%',
-    minHeight: Platform.OS === 'web' ? '100vh' : undefined,
+    width: '100%',
+    minWidth: '100%',
+    height: '100%',
+    minHeight: '100%',
     alignSelf: 'center',
     backgroundColor: '#030406',
     alignItems: 'center',
@@ -1438,12 +1438,15 @@ const styles = StyleSheet.create({
     marginTop: 20,
     width: '100%',
     justifyContent: 'center',
+    alignSelf: 'center',
+    flexWrap: 'nowrap',
   },
   rowRTL: {
     flexDirection: 'row-reverse',
   },
   modeCard: {
     flex: Platform.OS === 'web' ? 0 : 1,
+    flexShrink: Platform.OS === 'web' ? 0 : 1,
     width: Platform.OS === 'web' ? 208 : undefined,
     height: Platform.OS === 'web' ? 90 : undefined,
     minHeight: Platform.OS === 'web' ? 90 : 158,
