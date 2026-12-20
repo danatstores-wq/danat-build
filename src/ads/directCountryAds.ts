@@ -11,23 +11,27 @@ export type DirectCountryAd = {
   displayDurationSeconds: number;
 };
 
-const WORKER = 'https://danat-media-worker.danatstores.workers.dev';
+const WORKER = 'https://danat-build-media-worker.danatstores.workers.dev';
 const APP_ID = 'danat-build';
+const ALLOWED_COUNTRIES = ['LB', 'AE', 'SA', 'QA', 'KW', 'OM', 'BH', 'EG', 'IQ'];
 const lastShownKey = (countryCode: string) => `directCountryAds:lastShown:${countryCode}`;
 
-export async function getActiveCountryAd(countryCode: string): Promise<DirectCountryAd | null> {
-  const allowedCountries = ['LB', 'AE', 'SA', 'QA', 'KW', 'OM', 'BH', 'EG', 'IQ'];
-  if (!allowedCountries.includes(countryCode)) return null;
-
-  const response = await fetch(
-    `${WORKER}/v1/${APP_ID}/campaigns?country=${encodeURIComponent(countryCode)}`,
-    { headers: { Accept: 'application/json' } },
-  );
+/**
+ * Cloudflare supplies the visitor's country code at the edge. The app does
+ * not request location permission or collect GPS coordinates for ad targeting.
+ */
+export async function getActiveCountryAd(): Promise<DirectCountryAd | null> {
+  const response = await fetch(`${WORKER}/v1/${APP_ID}/campaigns`, {
+    headers: { Accept: 'application/json' },
+  });
   if (!response.ok) {
     throw new Error(`Sponsored ads service returned HTTP ${response.status}`);
   }
 
   const result = await response.json();
+  const countryCode = String(result.countryCode || '').toUpperCase();
+  if (!ALLOWED_COUNTRIES.includes(countryCode)) return null;
+
   const now = Date.now();
   const eligible: DirectCountryAd[] = (Array.isArray(result.campaigns) ? result.campaigns : [])
     .map((data: any) => ({
