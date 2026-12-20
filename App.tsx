@@ -486,7 +486,9 @@ export default function App() {
                   {countryAd && (
                     <Pressable
                       onPress={() => {
-                        Linking.openURL(countryAd.clickUrl).catch(error =>
+                        const ad = countryAd;
+                        if (!ad) return;
+                        Linking.openURL(ad.clickUrl).catch(error =>
                           console.warn('Could not open sponsored advertiser link:', error)
                         );
                       }}
