@@ -57,6 +57,27 @@ jobs:
       - name: Generate native iOS project
         run: npx expo prebuild --platform ios --non-interactive
 
+      - name: Set iOS deployment target for all CocoaPods
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby <<'RUBY'
+          path = 'ios/Podfile'
+          content = File.read(path)
+          needle = "post_install do |installer|\\n"
+          abort "Could not find the CocoaPods post_install hook." unless content.include?(needle)
+          injection = <<~'CODE'
+            installer.pods_project.targets.each do |target|
+              target.build_configurations.each do |config|
+                config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+              end
+            end
+          CODE
+          content.sub!(needle, needle + injection)
+          File.write(path, content)
+          puts "Set all CocoaPods deployment targets to iOS 15.0."
+          RUBY
+
       - name: Verify iPhone-only device configuration
         shell: bash
         run: |
@@ -130,6 +151,7 @@ jobs:
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_API_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO \
             archive
 
       - name: Verify archived app supports iPhone only
