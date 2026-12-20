@@ -10,6 +10,11 @@ on:
       - .github/workflows/build-preview-apk.yml
       - App.tsx
       - assets/icons/**
+      - app.json
+      - src/ads/**
+      - src/components/AdBanner.tsx
+      - src/components/AdInterstitial.tsx
+      - src/components/BuildingCalculatorScreen.tsx
 
 permissions:
   contents: read
