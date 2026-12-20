@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
+import { BannerAd, BannerAdSize } from "react-native-google-mobile-ads";
 import {
-  BannerAd,
-  BannerAdSize,
-  TestIds,
-} from "react-native-google-mobile-ads";
-import { initializeAdMobForUserConsent } from "../ads/initializeAdMob";
+  initializeAdMobForUserConsent,
+  subscribeToAdMobReadiness,
+} from "../ads/initializeAdMob";
 
 type Props = {
   enabled: boolean;
@@ -25,18 +24,17 @@ export default function AdBanner({ enabled }: Props) {
     }
 
     let mounted = true;
-    const initializeAds = async () => {
-      const ready = await initializeAdMobForUserConsent();
-      if (mounted) {
-        setConsentReady(ready);
-        if (!ready) console.warn("Banner ad paused because AdMob is not ready or consent does not permit requests.");
-      }
-    };
+    const unsubscribeReadiness = subscribeToAdMobReadiness(ready => {
+      if (mounted) setConsentReady(ready);
+    });
 
-    void initializeAds();
+    void initializeAdMobForUserConsent().then(ready => {
+      if (mounted) setConsentReady(ready);
+    });
 
     return () => {
       mounted = false;
+      unsubscribeReadiness();
       if (retryTimer.current) clearTimeout(retryTimer.current);
       retryTimer.current = null;
       setConsentReady(false);
@@ -49,15 +47,10 @@ export default function AdBanner({ enabled }: Props) {
 
   if (!enabled || !consentReady) return null;
 
-  const configuredUnitId = Platform.OS === "ios"
+  // Production AdMob unit IDs only; never substitute Google test ad IDs.
+  const adUnitId = Platform.OS === "ios"
     ? process.env.EXPO_PUBLIC_ADMOB_IOS_BANNER_ID || "ca-app-pub-1622329571366129/8077566372"
     : process.env.EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID || "ca-app-pub-1622329571366129/9043163685";
-  const adUnitId = configuredUnitId || (__DEV__ ? TestIds.BANNER : null);
-
-  if (!adUnitId) {
-    console.warn("No AdMob banner unit ID is configured for this platform.");
-    return null;
-  }
 
   return (
     <View style={styles.container}>
