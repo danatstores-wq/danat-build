@@ -75,7 +75,7 @@ jobs:
           KEY_PATH="$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
           printf '%s' "$APP_STORE_CONNECT_API_PRIVATE_KEY" > "$KEY_PATH"
           chmod 600 "$KEY_PATH"
-          echo "ASC_API_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+          echo "App Store Connect key file prepared."
 
       - name: Archive signed iOS app
         working-directory: ios
@@ -92,7 +92,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/DanatBuild.xcarchive" \
             -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_API_KEY_PATH" \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8" \
             -authenticationKeyID "$APP_STORE_CONNECT_API_KEY_ID" \
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_API_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
@@ -185,5 +185,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -f "$ASC_API_KEY_PATH"
+          rm -f "$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
           rm -rf "$RUNNER_TEMP/DanatBuild.xcarchive" "$RUNNER_TEMP/ipa-export" "$RUNNER_TEMP/ExportOptions.plist"
