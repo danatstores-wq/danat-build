@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   ios-release:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -76,6 +76,39 @@ jobs:
           printf '%s' "$APP_STORE_CONNECT_API_PRIVATE_KEY" > "$KEY_PATH"
           chmod 600 "$KEY_PATH"
           echo "App Store Connect key file prepared."
+
+      - name: Verify App Store Connect API authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          JWT="$(node <<'NODE'
+          const crypto = require('node:crypto');
+          const keyId = process.env.APP_STORE_CONNECT_API_KEY_ID;
+          const issuerId = process.env.APP_STORE_CONNECT_API_ISSUER_ID;
+          const privateKey = process.env.APP_STORE_CONNECT_API_PRIVATE_KEY;
+          const b64 = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+          const now = Math.floor(Date.now() / 1000);
+          const unsigned = b64({ alg: 'ES256', kid: keyId, typ: 'JWT' }) + '.' +
+            b64({ iss: issuerId, iat: now - 5, exp: now + 600, aud: 'appstoreconnect-v1' });
+          const signature = crypto.sign('sha256', Buffer.from(unsigned), {
+            key: privateKey,
+            dsaEncoding: 'ieee-p1363'
+          }).toString('base64url');
+          process.stdout.write(unsigned + '.' + signature);
+          NODE
+          )"
+          HTTP_STATUS="$(curl --silent --show-error --output "$RUNNER_TEMP/asc-preflight.json" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $JWT" \
+            --header "Accept: application/json" \
+            "https://api.appstoreconnect.apple.com/v1/apps?limit=1")"
+          unset JWT
+          if [ "$HTTP_STATUS" = "200" ]; then
+            echo "App Store Connect API authentication succeeded (HTTP 200)."
+          else
+            echo "App Store Connect API authentication failed (HTTP $HTTP_STATUS)."
+            node -e 'try { const r=require(process.argv[1]); for (const e of (r.errors || [])) console.log("Apple API error: " + (e.code || "unknown") + " — " + (e.title || "No detail")); } catch { console.log("Apple returned a non-JSON error response."); }' "$RUNNER_TEMP/asc-preflight.json"
+            exit 1
+          fi
 
       - name: Archive signed iOS app
         working-directory: ios
