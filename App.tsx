@@ -1239,8 +1239,10 @@ export default function App() {
 const styles = StyleSheet.create({
   webOuterContainer: {
     flex: 1,
-    width: '100%',
-    height: '100%',
+    width: Platform.OS === 'web' ? '100vw' : '100%',
+    minWidth: Platform.OS === 'web' ? '100vw' : undefined,
+    height: Platform.OS === 'web' ? '100vh' : '100%',
+    minHeight: Platform.OS === 'web' ? '100vh' : undefined,
     alignSelf: 'center',
     backgroundColor: '#030406',
     alignItems: 'center',
