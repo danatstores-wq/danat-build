@@ -319,7 +319,7 @@ export default function App() {
         }
         style={ui.toolImageBackground}
         imageStyle={ui.toolBackgroundImage as ImageStyle}
-        resizeMode="contain"
+        resizeMode="cover"
       >
         <View style={ui.toolTextOverlay}>
           <Text style={ui.toolTitle}>{title(tool)}</Text>
@@ -541,7 +541,7 @@ export default function App() {
                         source={require("./assets/icons/professional.png")}
                         style={ui.modeBackground}
                         imageStyle={ui.modeBackgroundImage as ImageStyle}
-                        resizeMode="contain"
+                        resizeMode="cover"
                       >
                         <View style={ui.modeTextOverlay}>
                           <Text style={ui.modeText}>
@@ -1458,11 +1458,12 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
-    width: '58%',
-    height: '58%',
-    top: '3%',
-    left: '21%',
-    opacity: 0.95,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    opacity: 1,
   },
   modeTextOverlay: {
     width: '100%',
@@ -1552,11 +1553,11 @@ const styles = StyleSheet.create({
   },
   toolBackgroundImage: {
     position: 'absolute',
-    top: '5%',
-    left: '24%',
-    width: '52%',
-    height: '58%',
-    opacity: 0.88,
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    opacity: 1,
     borderRadius: 14,
   },
   toolTextOverlay: {
