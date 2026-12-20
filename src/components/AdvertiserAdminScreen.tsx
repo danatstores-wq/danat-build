@@ -170,7 +170,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
     const start = new Date(startsAt + 'T00:00:00');
     const end = new Date(endsAt + 'T23:59:59.999');
     const duration = Number(displayDurationSeconds);
-    if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl) || !/^https:\/\//i.test(clickUrl) ||
+    if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl) || (clickUrl.trim() !== '' && !/^https:\/\//i.test(clickUrl)) ||
         !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start ||
         !/^\d+$/.test(displayDurationSeconds) || !Number.isInteger(duration) || duration < 1 || duration > 300) {
       const message = t('Enter the advertiser, uploaded banner, optional HTTPS website, valid dates and a duration from 1 to 300 seconds.',
