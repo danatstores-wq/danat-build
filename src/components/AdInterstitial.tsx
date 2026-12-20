@@ -13,6 +13,7 @@ type Props = {
 };
 
 const COOLDOWN_MS = 3 * 60 * 1000;
+const RETRY_DELAY_MS = 30_000;
 const ANDROID_INTERSTITIAL_ID = "ca-app-pub-1622329571366129/5309153996";
 const IOS_INTERSTITIAL_ID = "ca-app-pub-1622329571366129/4100014107";
 
@@ -25,6 +26,7 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
   const actionsSinceLastAdRef = useRef(0);
   const lastShownAtRef = useRef(0);
   const appActiveRef = useRef(AppState.currentState === "active");
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     safeToShowRef.current = safeToShow;
@@ -62,7 +64,10 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
     const initialize = async () => {
       try {
         const ready = await initializeAdMobForUserConsent();
-        if (!mounted || !ready) return;
+        if (!mounted || !ready) {
+          if (mounted) console.warn("Interstitial ad paused because AdMob is not ready or consent does not permit requests.");
+          return;
+        }
 
         const unitId = Platform.OS === "ios" ? IOS_INTERSTITIAL_ID : ANDROID_INTERSTITIAL_ID;
         const ad = InterstitialAd.createForAdRequest(unitId);
@@ -70,6 +75,7 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
 
         removeLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
           loadedRef.current = true;
+          console.info("AdMob interstitial loaded.");
           if (pendingTapRef.current) showIfEligible();
         });
         removeClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
@@ -78,10 +84,13 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
           if (mounted) ad.load();
         });
         removeError = ad.addAdEventListener(AdEventType.ERROR, error => {
-          console.warn("Interstitial ad failed to load:", error);
+          console.warn("Interstitial ad failed to load; retrying in 30 seconds:", error);
           loadedRef.current = false;
           showingRef.current = false;
-          pendingTapRef.current = false;
+          if (retryTimer.current) clearTimeout(retryTimer.current);
+          retryTimer.current = setTimeout(() => {
+            if (mounted) ad.load();
+          }, RETRY_DELAY_MS);
         });
         ad.load();
       } catch (error) {
@@ -89,7 +98,7 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
       }
     };
 
-    initialize();
+    void initialize();
     const appStateSubscription = AppState.addEventListener("change", state => {
       appActiveRef.current = state === "active";
       if (appActiveRef.current && pendingTapRef.current) showIfEligible();
@@ -101,6 +110,8 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
       removeLoaded();
       removeClosed();
       removeError();
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+      retryTimer.current = null;
       adRef.current = null;
       loadedRef.current = false;
       pendingTapRef.current = false;
