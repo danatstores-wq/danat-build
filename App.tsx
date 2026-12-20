@@ -1252,7 +1252,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BG,
     width: '100%',
-    maxWidth: 440,
+    maxWidth: Platform.OS === 'web' ? 460 : 440,
     maxHeight: Platform.OS === 'web' ? '92%' : '100%',
     borderRadius: Platform.OS === 'web' ? 24 : 0,
     overflow: 'hidden',
