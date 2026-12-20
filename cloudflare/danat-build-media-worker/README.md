@@ -7,7 +7,7 @@ This directory contains a separate Cloudflare Worker for Danat Build's country-s
 - Worker name: `danat-build-media-worker`
 - Expected URL: `https://danat-build-media-worker.danatstores.workers.dev`
 - R2 binding variable: `DANAT_ADVERTISING`
-- Existing R2 bucket: `danat-advertising`
+- Existing R2 bucket: `danat advertising`
 - Danat Build object prefix: `danat-build/`
 - Authorized administrator: verified Firebase account `danatstores@gmail.com`
 - Firebase project ID: `danat-build`
@@ -22,7 +22,7 @@ This directory contains a separate Cloudflare Worker for Danat Build's country-s
 4. Open the Worker **Settings → Bindings**.
 5. Add an **R2 bucket** binding:
    - Variable name: `DANAT_ADVERTISING`
-   - Bucket: `danat-advertising`
+   - Bucket: `danat advertising`
 6. Save and deploy this new Worker only.
 7. Verify the URL by opening `https://danat-build-media-worker.danatstores.workers.dev/health`. It should return JSON with `status: "ok"`, `worker: "danat-build-media-worker"`, and the supported country codes.
 
