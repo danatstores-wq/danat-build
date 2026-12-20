@@ -31,3 +31,19 @@ export async function deleteLocalCalculation(userId:string,projectId:string,calc
  await AsyncStorage.setItem(storageKey(userId),JSON.stringify(next));
  return next;
 }
+
+
+/** Merge guest projects into a signed-in account without deleting the guest copy. */
+export async function mergeGuestProjectsIntoUser(userId: string): Promise<void> {
+ if (!userId || userId === 'guest') return;
+ const guestProjects = await getLocalProjects('guest');
+ if (guestProjects.length === 0) return;
+ const merged = [...await getLocalProjects(userId)];
+ for (const guestProject of guestProjects) {
+  const matching = merged.find(project => project.name.trim().toLowerCase() === guestProject.name.trim().toLowerCase());
+  if (!matching) { merged.push(guestProject); continue; }
+  const knownIds = new Set(matching.calculations.map(item => item.id));
+  matching.calculations = [...matching.calculations, ...guestProject.calculations.filter(item => !knownIds.has(item.id))];
+ }
+ await AsyncStorage.setItem(storageKey(userId), JSON.stringify(merged));
+}
