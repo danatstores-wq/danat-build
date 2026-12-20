@@ -353,7 +353,12 @@ export default function App() {
     <SafeAreaProvider>
       <View style={ui.webOuterContainer}>
         <InsetsSafeAreaView
-          style={{ flex: 1, width: '100%' }}
+          style={{
+            flex: 1,
+            width: '100%',
+            maxWidth: Platform.OS === 'web' ? 440 : undefined,
+            alignSelf: 'center',
+          }}
           edges={Platform.OS === 'android' ? ['bottom'] : []}
         >
           <SafeAreaView style={ui.safe}>
