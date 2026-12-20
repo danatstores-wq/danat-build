@@ -574,7 +574,7 @@ export default function App() {
                         source={require("./assets/icons/homeowner.png")}
                         style={ui.modeBackground}
                         imageStyle={ui.modeBackgroundImage as ImageStyle}
-                        resizeMode="cover"
+                        resizeMode="contain"
                       >
                         <View style={ui.modeTextOverlay}>
                           <Text style={ui.modeText}>
@@ -1455,10 +1455,10 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
-    width: '78%',
-    height: '78%',
-    top: '2%',
-    left: '11%',
+    width: '58%',
+    height: '58%',
+    top: '3%',
+    left: '21%',
     opacity: 0.95,
   },
   modeTextOverlay: {
@@ -1549,10 +1549,10 @@ const styles = StyleSheet.create({
   },
   toolBackgroundImage: {
     position: 'absolute',
-    top: '3%',
-    left: '12%',
-    width: '76%',
-    height: '76%',
+    top: '5%',
+    left: '24%',
+    width: '52%',
+    height: '58%',
     opacity: 0.88,
     borderRadius: 14,
   },
