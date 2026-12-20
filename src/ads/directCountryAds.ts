@@ -20,8 +20,10 @@ const lastShownKey = (countryCode: string) => `directCountryAds:lastShown:${coun
  * Cloudflare supplies the visitor's country code at the edge. The app does
  * not request location permission or collect GPS coordinates for ad targeting.
  */
-export async function getActiveCountryAd(): Promise<DirectCountryAd | null> {
-  const response = await fetch(`${WORKER}/v1/${APP_ID}/campaigns`, {
+export async function getActiveCountryAd(requestedCountryCode?: string): Promise<DirectCountryAd | null> {
+  const requestedCountry = requestedCountryCode?.trim().toUpperCase();
+  const countryQuery = requestedCountry ? `?country=${encodeURIComponent(requestedCountry)}` : '';
+  const response = await fetch(`${WORKER}/v1/${APP_ID}/campaigns${countryQuery}`, {
     headers: { Accept: 'application/json' },
   });
   if (!response.ok) {
@@ -29,7 +31,7 @@ export async function getActiveCountryAd(): Promise<DirectCountryAd | null> {
   }
 
   const result = await response.json();
-  const countryCode = String(result.countryCode || '').toUpperCase();
+  const countryCode = String(result.countryCode || requestedCountry || '').toUpperCase();
   if (!ALLOWED_COUNTRIES.includes(countryCode)) return null;
 
   const now = Date.now();
