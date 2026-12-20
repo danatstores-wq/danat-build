@@ -354,9 +354,10 @@ export default function App() {
       <View style={ui.webOuterContainer}>
         <InsetsSafeAreaView
           style={{
-            flex: 1,
+            flex: Platform.OS === 'web' ? 0 : 1,
             width: '100%',
             maxWidth: Platform.OS === 'web' ? 440 : undefined,
+            height: Platform.OS === 'web' ? ('92vh' as any) : undefined,
             alignSelf: 'center',
           }}
           edges={Platform.OS === 'android' ? ['bottom'] : []}
@@ -1244,9 +1245,11 @@ export default function App() {
 const styles = StyleSheet.create({
   webOuterContainer: {
     flex: 1,
-    width: (Platform.OS === 'web' ? '100vw' : '100%') as any,
+    width: '100%',
+    height: Platform.OS === 'web' ? ('100vh' as any) : undefined,
     minHeight: Platform.OS === 'web' ? ('100vh' as any) : undefined,
     backgroundColor: '#030406',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1256,7 +1259,7 @@ const styles = StyleSheet.create({
     backgroundColor: BG,
     width: '100%',
     maxWidth: 440,
-    maxHeight: Platform.OS === 'web' ? ('92vh' as any) : '100%',
+    maxHeight: '100%',
     borderRadius: Platform.OS === 'web' ? 24 : 0,
     overflow: 'hidden',
     borderWidth: Platform.OS === 'web' ? 1 : 0,
@@ -1445,7 +1448,7 @@ const styles = StyleSheet.create({
   },
   modeCard: {
     flex: 1,
-    minHeight: Platform.OS === 'web' ? 120 : 158,
+    minHeight: Platform.OS === 'web' ? 88 : 158,
     borderWidth: 1,
     borderColor: '#66553a',
     borderRadius: 16,
@@ -1459,11 +1462,12 @@ const styles = StyleSheet.create({
   },
   modeBackground: {
     width: '100%',
-    minHeight: Platform.OS === 'web' ? 118 : 156,
+    minHeight: Platform.OS === 'web' ? 86 : 156,
     justifyContent: 'flex-end',
   },
   modeBackgroundImage: {
     opacity: 0.95,
+    transform: [{ scale: Platform.OS === 'web' ? 1.22 : 1 }],
   },
   modeTextOverlay: {
     width: '100%',
@@ -1498,7 +1502,7 @@ const styles = StyleSheet.create({
   },
   measurementsEntry: {
     marginTop: 18,
-    minHeight: 82,
+    minHeight: Platform.OS === 'web' ? 66 : 82,
     borderRadius: 15,
     borderWidth: 1,
     borderColor: GOLD,
@@ -1516,8 +1520,8 @@ const styles = StyleSheet.create({
   measurementsEntryDesc: { color: '#B8B8B8', fontSize: 11, marginTop: 5 },
   measurementsEntryArrow: { color: GOLD, fontSize: 30, fontWeight: '300' },
   measurementGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11, marginTop: 20 },
-  measurementCard: { width: '48%', minHeight: Platform.OS === 'web' ? 120 : 154, borderRadius: 15, borderWidth: 1, borderColor: '#79613A', backgroundColor: '#17191C', padding: 0, overflow: 'hidden' },
-  measurementCardBackground: { flex: 1, minHeight: Platform.OS === 'web' ? 120 : 154, width: '100%', justifyContent: 'flex-end' },
+  measurementCard: { width: '48%', minHeight: Platform.OS === 'web' ? 88 : 154, borderRadius: 15, borderWidth: 1, borderColor: '#79613A', backgroundColor: '#17191C', padding: 0, overflow: 'hidden' },
+  measurementCardBackground: { flex: 1, minHeight: Platform.OS === 'web' ? 88 : 154, width: '100%', justifyContent: 'flex-end' },
   measurementCardArtwork: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   measurementTextOverlay: { width: '100%', paddingHorizontal: 9, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8, 11, 14, 0.70)' },
   measurementIcon: { fontSize: 31, marginBottom: 9 },
@@ -1532,8 +1536,8 @@ const styles = StyleSheet.create({
   measurementBackText: { color: '#17130D', fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   toolCard: {
     width: '48%',
-    height: Platform.OS === 'web' ? 108 : 140,
-    minHeight: Platform.OS === 'web' ? 108 : 140,
+    height: Platform.OS === 'web' ? 82 : 140,
+    minHeight: Platform.OS === 'web' ? 82 : 140,
     backgroundColor: '#191e24',
     borderWidth: 1,
     borderColor: '#5b5142',
@@ -1547,7 +1551,7 @@ const styles = StyleSheet.create({
   toolImageBackground: {
     flex: 1,
     height: '100%',
-    minHeight: Platform.OS === 'web' ? 108 : 140,
+    minHeight: Platform.OS === 'web' ? 82 : 140,
     width: '100%',
     justifyContent: 'flex-end',
   },
@@ -1560,6 +1564,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     opacity: 0.88,
+    transform: [{ scale: Platform.OS === 'web' ? 1.22 : 1 }],
     borderRadius: 14,
   },
   toolTextOverlay: {
@@ -1598,7 +1603,7 @@ const styles = StyleSheet.create({
   },
   buildingCard: {
     marginTop: 22,
-    height: 150,
+    height: Platform.OS === 'web' ? 112 : 150,
     borderWidth: 1,
     borderColor: GOLD,
     borderRadius: 16,
