@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import {
   BannerAd,
@@ -11,8 +11,12 @@ type Props = {
   enabled: boolean;
 };
 
+const RETRY_DELAY_MS = 30_000;
+
 export default function AdBanner({ enabled }: Props) {
   const [consentReady, setConsentReady] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!enabled || Platform.OS === "web") {
@@ -21,19 +25,27 @@ export default function AdBanner({ enabled }: Props) {
     }
 
     let mounted = true;
-
     const initializeAds = async () => {
       const ready = await initializeAdMobForUserConsent();
-      if (mounted && ready) setConsentReady(true);
+      if (mounted) {
+        setConsentReady(ready);
+        if (!ready) console.warn("Banner ad paused because AdMob is not ready or consent does not permit requests.");
+      }
     };
 
-    initializeAds();
+    void initializeAds();
 
     return () => {
       mounted = false;
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+      retryTimer.current = null;
       setConsentReady(false);
     };
   }, [enabled]);
+
+  useEffect(() => () => {
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+  }, []);
 
   if (!enabled || !consentReady) return null;
 
@@ -42,15 +54,27 @@ export default function AdBanner({ enabled }: Props) {
     : process.env.EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID || "ca-app-pub-1622329571366129/9043163685";
   const adUnitId = configuredUnitId || (__DEV__ ? TestIds.BANNER : null);
 
-  // Never ship Google's test ad unit as a production placement.
-  if (!adUnitId) return null;
+  if (!adUnitId) {
+    console.warn("No AdMob banner unit ID is configured for this platform.");
+    return null;
+  }
 
   return (
     <View style={styles.container}>
       <BannerAd
+        key={reloadKey}
         unitId={adUnitId}
         size={BannerAdSize.BANNER}
-        onAdFailedToLoad={error => console.warn("Banner ad failed to load:", error)}
+        onAdLoaded={() => {
+          if (retryTimer.current) clearTimeout(retryTimer.current);
+          retryTimer.current = null;
+          console.info("AdMob banner loaded.");
+        }}
+        onAdFailedToLoad={error => {
+          console.warn("Banner ad failed to load; retrying in 30 seconds:", error);
+          if (retryTimer.current) clearTimeout(retryTimer.current);
+          retryTimer.current = setTimeout(() => setReloadKey(value => value + 1), RETRY_DELAY_MS);
+        }}
       />
     </View>
   );
