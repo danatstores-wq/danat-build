@@ -19,7 +19,13 @@ type Campaign = {
 
 const WORKER = 'https://danat-build-media-worker.danatstores.workers.dev';
 const APP_ID = 'danat-build';
-const countries = ['LB', 'AE', 'SA', 'QA', 'KW', 'OM', 'BH', 'EG', 'IQ'];
+const countries = [
+  { code: 'LB', name: 'Lebanon' }, { code: 'AE', name: 'United Arab Emirates' },
+  { code: 'SA', name: 'Saudi Arabia' }, { code: 'QA', name: 'Qatar' },
+  { code: 'KW', name: 'Kuwait' }, { code: 'OM', name: 'Oman' },
+  { code: 'BH', name: 'Bahrain' }, { code: 'EG', name: 'Egypt' },
+  { code: 'IQ', name: 'Iraq' },
+];
 const MAX_BANNER_BYTES = 8 * 1024 * 1024;
 
 export default function AdvertiserAdminScreen({ language, theme, onBack }: {
@@ -260,9 +266,12 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
 
       <Text style={{ color: '#E9B85D', fontWeight: '900', marginTop: 20 }}>{t('TARGET COUNTRY', 'الدولة المستهدفة', 'PAYS CIBLE')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 }}>
-        {countries.map(code => <Pressable key={code} onPress={() => setCountryCode(code)}
-          style={{ padding: 10, borderRadius: 9, borderWidth: 1, borderColor: countryCode === code ? '#E9B85D' : '#555', backgroundColor: countryCode === code ? '#4a3920' : '#222831' }}>
-          <Text style={{ color: '#fff', fontWeight: '800' }}>{code}</Text>
+        {countries.map(country => <Pressable key={country.code} onPress={() => {
+          if (country.code !== countryCode) setImageUrl('');
+          setCountryCode(country.code);
+        }}
+          style={{ padding: 10, borderRadius: 9, borderWidth: 1, borderColor: countryCode === country.code ? '#E9B85D' : '#555', backgroundColor: countryCode === country.code ? '#4a3920' : '#222831' }}>
+          <Text style={{ color: '#fff', fontWeight: '800' }}>{country.name} ({country.code})</Text>
         </Pressable>)}
       </View>
       {field(t('Company name', 'اسم الشركة', 'Nom de l’entreprise'), advertiserName, setAdvertiserName, 'ABC Building Materials')}
