@@ -28,10 +28,12 @@ import {
 import { auth } from '../firebase';
 import { db } from '../firestore';
 import { getThemedStyles } from '../theme';
+import { mergeGuestProjectsIntoUser } from '../storage/localProjects';
 
 type Props = {
   language: 'en' | 'ar' | 'fr';
   onAuthenticated: () => void;
+  onGuestAccess: () => void;
   theme: 'dark' | 'light';
 };
 
@@ -66,7 +68,7 @@ async function ensureUserProfileBestEffort(user: { uid: string; email: string | 
   }
 }
 
-export default function AuthScreen({ language, theme, onAuthenticated }: Props) {
+export default function AuthScreen({ language, theme, onAuthenticated, onGuestAccess }: Props) {
   const ui = getThemedStyles(styles, theme);
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
@@ -199,6 +201,7 @@ export default function AuthScreen({ language, theme, onAuthenticated }: Props) 
         }
 
         await ensureUserProfileBestEffort(credential.user);
+        await mergeGuestProjectsIntoUser(credential.user.uid);
         onAuthenticated();
 
       } else {
@@ -304,6 +307,7 @@ export default function AuthScreen({ language, theme, onAuthenticated }: Props) 
       await reload(user);
       if (user.emailVerified) {
         await ensureUserProfileBestEffort(user);
+        await mergeGuestProjectsIntoUser(user.uid);
         onAuthenticated();
       } else {
         setMessage(t(
@@ -513,6 +517,12 @@ export default function AuthScreen({ language, theme, onAuthenticated }: Props) 
           <Text style={ui.link}>
             {t('Forgot password?', 'نسيت كلمة المرور؟', 'Mot de passe oublié ?')}
           </Text>
+        </Pressable>
+      )}
+
+      {mode === 'login' && (
+        <Pressable onPress={onGuestAccess} disabled={loading}>
+          <Text style={ui.link}>{t('Continue as guest', 'المتابعة كزائر', 'Continuer en invité')}</Text>
         </Pressable>
       )}
 
