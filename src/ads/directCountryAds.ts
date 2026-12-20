@@ -52,7 +52,7 @@ export async function getActiveCountryAd(requestedCountryCode?: string): Promise
       ad.countryCode === countryCode &&
       ad.advertiserName.length > 0 &&
       /^https:\/\//i.test(ad.imageUrl) &&
-      /^https:\/\//i.test(ad.clickUrl) &&
+      (!ad.clickUrl || /^https:\/\//i.test(ad.clickUrl)) &&
       Number.isFinite(ad.startsAt.getTime()) &&
       Number.isFinite(ad.endsAt.getTime()) &&
       ad.startsAt.getTime() <= now &&
