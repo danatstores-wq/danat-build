@@ -14,6 +14,7 @@ on:
       - src/ads/**
       - src/components/AdBanner.tsx
       - src/components/AdInterstitial.tsx
+      - src/components/AdvertiserAdminScreen.tsx
       - src/components/BuildingCalculatorScreen.tsx
 
 permissions:
