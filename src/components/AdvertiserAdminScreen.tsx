@@ -169,9 +169,9 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
   const save = async () => {
     const start = new Date(startsAt + 'T00:00:00');
     const end = new Date(endsAt + 'T23:59:59.999');
-    if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl) || (clickUrl.trim() !== '' && !/^https:\/\//i.test(clickUrl)) ||
-        !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start ||
-        !/^\d+$/.test(displayDurationSeconds) || !Number.isInteger(duration) || duration < 1 || duration > 300) {
+    if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl.trim()) ||
+        (clickUrl.trim() !== '' && !/^https:\/\//i.test(clickUrl.trim())) ||
+        !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
       const message = t('Enter the advertiser, uploaded banner, an optional HTTPS destination URL, and valid dates.',
         'أدخل اسم المعلن وصورة الإعلان ورابط الوجهة الاختياري بصيغة HTTPS وتواريخ صحيحة.',
         'Saisissez l’annonceur, la bannière, une URL de destination HTTPS facultative et des dates valides.');
