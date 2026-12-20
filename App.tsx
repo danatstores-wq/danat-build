@@ -1270,7 +1270,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   page: {
-    paddingHorizontal: 18,
+    paddingHorizontal: Platform.OS === 'web' ? 6 : 18,
     paddingTop: 12,
     paddingBottom: 28,
   },
@@ -1436,6 +1436,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     marginTop: 20,
+    width: '100%',
+    justifyContent: 'center',
   },
   rowRTL: {
     flexDirection: 'row-reverse',
