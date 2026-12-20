@@ -205,12 +205,16 @@ function validateManifest(input, request) {
     }
 
     let destinationUrl = "";
-    if (typeof item.destinationUrl !== "string") return { error: "Destination URL is required" };
-    try {
-      const destination = new URL(item.destinationUrl);
-      if (destination.protocol !== "https:") return { error: "Destination URL must use HTTPS" };
-      destinationUrl = destination.toString();
-    } catch { return { error: "Destination URL is invalid" }; }
+    if (item.destinationUrl !== undefined && typeof item.destinationUrl !== "string") {
+      return { error: "Destination URL must be a string when provided" };
+    }
+    if (typeof item.destinationUrl === "string" && item.destinationUrl.trim() !== "") {
+      try {
+        const destination = new URL(item.destinationUrl.trim());
+        if (destination.protocol !== "https:") return { error: "Destination URL must use HTTPS" };
+        destinationUrl = destination.toString();
+      } catch { return { error: "Destination URL is invalid" }; }
+    }
 
     const start = Date.parse(item.startsAt);
     const end = Date.parse(item.endsAt);
