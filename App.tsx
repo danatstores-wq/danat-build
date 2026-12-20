@@ -1070,6 +1070,15 @@ export default function App() {
                     >
                       <Text style={ui.goldButtonText}>IT@danat-gulf.com</Text>
                     </Pressable>
+                    <Pressable
+                      onPress={() => Linking.openURL('https://danatstores-wq.github.io/danat-build/privacy-policy.html').catch(error => console.warn('Could not open privacy policy:', error))}
+                      style={[ui.goldButton, { marginTop: 12, backgroundColor: 'transparent', borderWidth: 1, borderColor: '#C69A52' }]}
+                      accessibilityRole="link"
+                    >
+                      <Text style={[ui.goldButtonText, { color: '#E9B85D' }]}>
+                        {tr('Privacy Policy', 'سياسة الخصوصية', 'Politique de confidentialité')}
+                      </Text>
+                    </Pressable>
                   </View>
                   <Pressable onPress={() => setScreen('menu')} style={ui.menuRow}>
                     <Text style={ui.menuRowText}>
