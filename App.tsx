@@ -462,7 +462,7 @@ export default function App() {
 
             <Pressable
               style={ui.goldButton}
-              onPress={() => { requestInterstitial(); setScreen('auth'); }}
+              onPress={() => { setScreen('auth'); }}
             >
               <Text style={ui.goldButtonText}>
                 {tr(
@@ -475,7 +475,7 @@ export default function App() {
 
             <Pressable
               style={[ui.goldButton, { marginTop: 12, backgroundColor: 'transparent', borderWidth: 1, borderColor: GOLD }]}
-              onPress={() => { requestInterstitial(); setIsGuest(true); setScreen('home'); }}
+              onPress={() => { setIsGuest(true); setScreen('home'); }}
               accessibilityRole="button"
             >
               <Text style={[ui.goldButtonText, { color: GOLD }]}>
