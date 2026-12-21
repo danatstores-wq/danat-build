@@ -167,17 +167,27 @@ export default function App() {
 
     let mounted = true;
     const loadCountryAd = async () => {
-      try {
-        const [ad, worldwideAd] = await Promise.all([getActiveCountryAd(), getActiveHomeAd()]);
-        if (mounted) { setCountryAd(ad); setHomeAd(worldwideAd); }
-      } catch (error) {
-        console.warn('Could not load country-sponsored campaign:', error);
-        if (mounted) { setCountryAd(null); setHomeAd(null); }
+      const [countryResult, homeResult] = await Promise.allSettled([
+        getActiveCountryAd(),
+        getActiveHomeAd(),
+      ]);
+      if (!mounted) return;
+      if (countryResult.status === 'fulfilled') setCountryAd(countryResult.value);
+      else {
+        console.warn('Could not load country-sponsored campaign:', countryResult.reason);
+        setCountryAd(null);
+      }
+      if (homeResult.status === 'fulfilled') setHomeAd(homeResult.value);
+      else {
+        console.warn('Could not load worldwide Home Ad:', homeResult.reason);
+        setHomeAd(null);
       }
     };
 
     void loadCountryAd();
-    const interval = setInterval(() => { void loadCountryAd(); }, 5 * 60 * 1000);
+    // Retry independently of the country campaign so a temporary Home Ad
+    // request failure does not leave the welcome placement empty for minutes.
+    const interval = setInterval(() => { void loadCountryAd(); }, 60 * 1000);
     return () => {
       mounted = false;
       clearInterval(interval);
@@ -240,9 +250,13 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== 'home' || !homeAd || homeAdPresentedRef.current) return;
-    homeAdPresentedRef.current = true;
     setHomeAdVisible(true);
   }, [screen, homeAd]);
+
+  const dismissHomeAd = () => {
+    homeAdPresentedRef.current = true;
+    setHomeAdVisible(false);
+  };
 
   useEffect(() => {
     if (!homeAdVisible || !homeAd) return;
@@ -1260,7 +1274,7 @@ export default function App() {
           transparent={false}
           animationType="fade"
           statusBarTranslucent
-          onRequestClose={() => setHomeAdVisible(false)}
+          onRequestClose={dismissHomeAd}
         >
           <View style={{ flex: 1, backgroundColor: '#080B0E', paddingTop: Platform.OS === 'android' ? 28 : 12 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 }}>
@@ -1268,7 +1282,7 @@ export default function App() {
                 <Text style={{ color: GOLD, fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>SPONSORED · WORLDWIDE</Text>
                 <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800', marginTop: 4 }}>{homeAd?.advertiserName}</Text>
               </View>
-              <Pressable onPress={() => setHomeAdVisible(false)} accessibilityRole="button" accessibilityLabel="Close Home Ad">
+              <Pressable onPress={dismissHomeAd} accessibilityRole="button" accessibilityLabel="Close Home Ad">
                 <Text style={{ color: '#fff', fontSize: 28, paddingHorizontal: 8 }}>×</Text>
               </Pressable>
             </View>
@@ -1279,10 +1293,20 @@ export default function App() {
                   if (url) Linking.openURL(url).catch(error => console.warn('Could not open Home Ad destination:', error));
                   setHomeAdVisible(false);
                 }} accessibilityRole={homeAd?.clickUrl ? 'link' : 'image'} accessibilityLabel={'Worldwide sponsored advertisement from ' + homeAd?.advertiserName} style={{ width: '100%' }}>
-                  <Image source={{ uri: homeAd.imageUrl }} resizeMode="cover" style={{ width: '100%', height: 760, borderRadius: 12, backgroundColor: '#252a30' }} />
+                  <Image
+                    source={{ uri: homeAd.imageUrl }}
+                    resizeMode="cover"
+                    onLoad={() => { homeAdPresentedRef.current = true; }}
+                    onError={(error) => {
+                      console.warn('Worldwide Home Ad image failed to load:', error.nativeEvent?.error || 'Unknown image error');
+                      setHomeAdVisible(false);
+                      setHomeAd(null);
+                    }}
+                    style={{ width: '100%', height: 760, borderRadius: 12, backgroundColor: '#252a30' }}
+                  />
                 </Pressable>
               )}
-              <Pressable onPress={() => setHomeAdVisible(false)} style={{ backgroundColor: GOLD, borderRadius: 11, padding: 14, marginTop: 14, width: '100%', alignItems: 'center' }}>
+              <Pressable onPress={dismissHomeAd} style={{ backgroundColor: GOLD, borderRadius: 11, padding: 14, marginTop: 14, width: '100%', alignItems: 'center' }}>
                 <Text style={{ color: '#17110A', fontWeight: '900' }}>CONTINUE TO DANAT BUILD</Text>
               </Pressable>
             </ScrollView>
