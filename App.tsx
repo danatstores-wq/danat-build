@@ -301,7 +301,10 @@ export default function App() {
     <Pressable
       key={tool.id}
       onPress={() => openTool(tool.id)}
-      style={ui.toolCard}
+      style={[
+        ui.toolCard,
+        Platform.OS === 'web' && { height: 84, minHeight: 84 },
+      ]}
     >
       <ImageBackground
         source={
@@ -317,7 +320,10 @@ export default function App() {
             ? require('./assets/icons/sand-cement.png')
             : require('./assets/icons/project-cost.png')
         }
-        style={ui.toolImageBackground}
+        style={[
+          ui.toolImageBackground,
+          Platform.OS === 'web' && { minHeight: 84 },
+        ]}
         imageStyle={ui.toolBackgroundImage as ImageStyle}
         resizeMode="stretch"
       >
@@ -540,12 +546,16 @@ export default function App() {
                       }}
                       style={[
                         ui.modeCard,
+                        Platform.OS === 'web' && { minHeight: 94.8 },
                         mode === 'professional' && ui.modeActive,
                       ]}
                     >
                       <ImageBackground
                         source={require("./assets/icons/professional.png")}
-                        style={ui.modeBackground}
+                        style={[
+                          ui.modeBackground,
+                          Platform.OS === 'web' && { minHeight: 93.6 },
+                        ]}
                         imageStyle={ui.modeBackgroundImage as ImageStyle}
                         resizeMode="cover"
                       >
@@ -573,12 +583,16 @@ export default function App() {
                       onPress={() => { requestInterstitial(); setMode('homeowner'); }}
                       style={[
                         ui.modeCard,
+                        Platform.OS === 'web' && { minHeight: 94.8 },
                         mode === 'homeowner' && ui.modeActive,
                       ]}
                     >
                       <ImageBackground
                         source={require("./assets/icons/homeowner.png")}
-                        style={ui.modeBackground}
+                        style={[
+                          ui.modeBackground,
+                          Platform.OS === 'web' && { minHeight: 93.6 },
+                        ]}
                         imageStyle={ui.modeBackgroundImage as ImageStyle}
                         resizeMode="cover"
                       >
