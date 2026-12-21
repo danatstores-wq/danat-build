@@ -96,7 +96,8 @@ export async function getActiveHomeAd(): Promise<DirectCountryAd | null> {
   if (!response.ok) throw new Error(`Sponsored ads service returned HTTP ${response.status}`);
   const result = await response.json();
   const now = Date.now();
-  const eligible: DirectCountryAd[] = (Array.isArray(result.campaigns) ? result.campaigns : [])
+  const homeCampaigns = Array.isArray(result.homeAds) ? result.homeAds : result.campaigns;
+  const eligible: DirectCountryAd[] = (Array.isArray(homeCampaigns) ? homeCampaigns : [])
     .filter((data: any) => data && (data.placement === 'home' || data.countryCode === 'WORLD'))
     .map((data: any) => ({
       id: String(data.id || ''), countryCode: 'WORLD', placement: 'home' as const,
