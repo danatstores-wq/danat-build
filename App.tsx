@@ -525,7 +525,7 @@ export default function App() {
                       <Image
                         source={{ uri: countryAd.imageUrl }}
                         resizeMode="cover"
-                        style={{ width: '100%', height: 150 }}
+                        style={{ width: '100%', height: 300 }}
                       />
                       <Text style={{ color: '#E9B85D', fontSize: 11, fontWeight: '800', paddingHorizontal: 10, paddingVertical: 7 }}>
                         {tr('SPONSORED', 'إعلان برعاية', 'SPONSORISÉ')} · {countryAd.advertiserName}
@@ -622,7 +622,7 @@ export default function App() {
                     onPress={() => { requestInterstitial(); setSavedCalculation(null); setScreen('building'); }}
                     style={[
                       ui.buildingCard,
-                      Platform.OS === 'web' && { height: 105 },
+                      { height: 105 },
                     ]}
                   >
                     <ImageBackground
