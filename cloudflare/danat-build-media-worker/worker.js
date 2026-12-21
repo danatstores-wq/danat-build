@@ -210,8 +210,14 @@ function validateManifest(input, request) {
     }
     if (typeof item.destinationUrl === "string" && item.destinationUrl.trim() !== "") {
       try {
-        const destination = new URL(item.destinationUrl.trim());
-        if (destination.protocol !== "https:") return { error: "Destination URL must use HTTPS" };
+        const rawDestination = item.destinationUrl.trim();
+        const candidate = /^https?:\\/\\//i.test(rawDestination)
+          ? rawDestination.replace(/^http:\\/\\//i, "https://")
+          : "https://" + rawDestination;
+        const destination = new URL(candidate);
+        if (destination.protocol !== "https:" || !destination.hostname.includes(".")) {
+          return { error: "Destination URL is invalid" };
+        }
         destinationUrl = destination.toString();
       } catch { return { error: "Destination URL is invalid" }; }
     }
