@@ -147,7 +147,7 @@ function decodeObjectKey(pathname, routePrefix) {
   if (
     key.startsWith("/") || key.includes("\\") || key.includes("//") ||
     key.split("/").some((part) => !part || part === "." || part === "..") ||
-    !/^ads\/(LB|AE|SA|QA|KW|OM|BH|EG|IQ)\/[A-Za-z0-9._/-]+$/.test(key)
+    !/^ads\/(LB|AE|SA|QA|KW|OM|BH|EG|IQ|WORLD)\/[A-Za-z0-9._/-]+$/.test(key)
   ) return null;
   return key;
 }
@@ -188,12 +188,13 @@ function validateManifest(input, request) {
     if (!item || typeof item !== "object") return { error: "Invalid campaign entry" };
     const id = typeof item.id === "string" ? item.id : "";
     const countryCode = typeof item.countryCode === "string" ? item.countryCode : "";
+    const placement = item.placement === "home" || countryCode === "WORLD" ? "home" : "country";
     const advertiserName = typeof item.advertiserName === "string" ? item.advertiserName.trim() : "";
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || seen.has(id)) {
       return { error: "Campaign IDs must be unique and contain only letters, numbers, _ or -" };
     }
     seen.add(id);
-    if (!COUNTRIES.has(countryCode)) return { error: "Unsupported country code" };
+    if (placement === "home" ? countryCode !== "WORLD" : !COUNTRIES.has(countryCode)) return { error: "Unsupported campaign placement or country code" };
     if (!advertiserName || advertiserName.length > 120) return { error: "Advertiser name is required (max 120 characters)" };
     if (item.mediaType !== "image") return { error: "Only image campaigns are supported" };
 
@@ -238,6 +239,7 @@ function validateManifest(input, request) {
     campaigns.push({
       id,
       countryCode,
+      placement,
       advertiserName,
       mediaType: "image",
       mediaUrl: media.toString(),
@@ -266,13 +268,12 @@ async function handleCampaigns(request, env, adminMode) {
     const requestedCountry = (new URL(request.url).searchParams.get("country") || "").toUpperCase();
     const edgeCountry = String(request.cf?.country || "").toUpperCase();
     const country = requestedCountry || edgeCountry;
-    if (!COUNTRIES.has(country)) return json({ version: 1, countryCode: null, campaigns: [] });
     const now = Date.now();
     const campaigns = manifest.campaigns.filter((item) =>
-      item && item.countryCode === country && item.status === "active" &&
+      item && (item.countryCode === "WORLD" || (COUNTRIES.has(country) && item.countryCode === country)) && item.status === "active" &&
       Date.parse(item.startsAt) <= now && Date.parse(item.endsAt) >= now
     );
-    return json({ version: 1, countryCode: country, campaigns }, 200, { "Cache-Control": "public, max-age=60" });
+    return json({ version: 1, countryCode: country || null, campaigns }, 200, { "Cache-Control": "public, max-age=60" });
   }
 
   if (!adminMode || request.method !== "PUT") return json({ error: "Method not allowed" }, 405);
@@ -335,7 +336,7 @@ async function handleObject(request, env, pathname) {
   }
   await env.DANAT_ADVERTISING.put(storageKey, bytes, {
     httpMetadata: { contentType, cacheControl: "public, max-age=3600" },
-    customMetadata: { appId: APP_ID, countryCode: key.split("/")[1], uploadedBy: ADMIN_EMAIL },
+    customMetadata: { appId: APP_ID, placement: key.split("/")[1] === "WORLD" ? "home" : "country", countryCode: key.split("/")[1], uploadedBy: ADMIN_EMAIL },
   });
 
   const mediaUrl = new URL(
@@ -353,7 +354,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
 
     if (url.pathname === "/health" && request.method === "GET") {
-      return withCors(json({ status: "ok", worker: "danat-build-media-worker", app: APP_ID, countries: [...COUNTRIES] }), headers);
+      return withCors(json({ status: "ok", worker: "danat-build-media-worker", app: APP_ID, countries: [...COUNTRIES], worldwideHomeAds: true }), headers);
     }
 
     const parts = url.pathname.split("/").filter(Boolean);
