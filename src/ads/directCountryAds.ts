@@ -26,6 +26,7 @@ export async function getActiveCountryAd(requestedCountryCode?: string): Promise
   const countryQuery = requestedCountry ? `?country=${encodeURIComponent(requestedCountry)}` : '';
   const response = await fetch(`${WORKER}/v1/${APP_ID}/campaigns${countryQuery}`, {
     headers: { Accept: 'application/json' },
+    cache: 'no-store',
   });
   if (!response.ok) {
     throw new Error(`Sponsored ads service returned HTTP ${response.status}`);
@@ -90,6 +91,7 @@ export async function getActiveCountryAd(requestedCountryCode?: string): Promise
 export async function getActiveHomeAd(): Promise<DirectCountryAd | null> {
   const response = await fetch(`${WORKER}/v1/${APP_ID}/campaigns`, {
     headers: { Accept: 'application/json' },
+    cache: 'no-store',
   });
   if (!response.ok) throw new Error(`Sponsored ads service returned HTTP ${response.status}`);
   const result = await response.json();
