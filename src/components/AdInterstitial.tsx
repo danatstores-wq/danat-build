@@ -126,7 +126,7 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
     if (!safeToShowRef.current) return;
 
     actionsSinceLastAdRef.current += 1;
-    if (actionsSinceLastAdRef.current < 2) return;
+    if (actionsSinceLastAdRef.current < 1) return;
     if (Date.now() - lastShownAtRef.current < COOLDOWN_MS) return;
     pendingTapRef.current = true;
 
