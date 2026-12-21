@@ -15,7 +15,7 @@ type Props = {
   trigger: number;
 };
 
-const COOLDOWN_MS = 3 * 60 * 1000;
+const COOLDOWN_MS = 90 * 1000;
 const RETRY_DELAY_MS = 30_000;
 const ANDROID_INTERSTITIAL_ID = "ca-app-pub-1622329571366129/5309153996";
 const IOS_INTERSTITIAL_ID = "ca-app-pub-1622329571366129/4100014107";
@@ -45,7 +45,7 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
 
     const showIfEligible = () => {
       const ad = adRef.current;
-      if (!mounted || !ad || !loadedRef.current || showingRef.current || !appActiveRef.current || !safeToShowRef.current || actionsSinceLastAdRef.current < 2) return;
+      if (!mounted || !ad || !loadedRef.current || showingRef.current || !appActiveRef.current || !safeToShowRef.current || actionsSinceLastAdRef.current < 1) return;
       if (Date.now() - lastShownAtRef.current < COOLDOWN_MS) {
         pendingTapRef.current = false;
         return;
