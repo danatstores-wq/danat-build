@@ -296,7 +296,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       <Pressable disabled={uploading} onPress={uploadBanner} style={{ backgroundColor: '#303943', borderColor: '#E9B85D', borderWidth: 1, borderRadius: 10, padding: 14, alignItems: 'center', opacity: uploading ? 0.6 : 1 }}>
         <Text style={{ color: '#fff', fontWeight: '900' }}>{uploading ? t('UPLOADING…', 'جارٍ الرفع…', 'TÉLÉVERSEMENT…') : t('UPLOAD BANNER TO R2', 'رفع الصورة إلى R2', 'TÉLÉVERSER VERS R2')}</Text>
       </Pressable>
-      {imageUrl ? <Image source={{ uri: imageUrl }} resizeMode="contain" style={{ width: '100%', height: 150, marginTop: 10, borderRadius: 9, backgroundColor: '#252b32' }} /> : null}
+      {imageUrl ? <Image source={{ uri: imageUrl }} resizeMode="contain" style={{ width: '100%', height: 300, marginTop: 10, borderRadius: 9, backgroundColor: '#252b32' }} /> : null}
       <Text style={{ color: '#aaa', fontSize: 12, marginTop: 6 }}>{t('JPG, PNG, WebP or GIF · maximum 8 MB · 16:9 recommended', 'JPG أو PNG أو WebP أو GIF · الحد الأقصى 8 ميغابايت · يفضل 16:9', 'JPG, PNG, WebP ou GIF · 8 Mo maximum · format 16:9 conseillé')}</Text>
       {field(t('Or paste an existing HTTPS banner URL', 'أو أدخل رابط صورة HTTPS', 'Ou collez une URL HTTPS existante'), imageUrl, setImageUrl, 'https://example.com/banner.jpg')}
       {field(t('Destination URL (optional)', 'رابط الوجهة (اختياري)', 'URL de destination (facultative)'), clickUrl, setClickUrl, 'https://company.com')}
