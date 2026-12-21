@@ -17,6 +17,7 @@ type Props = {
 
 const COOLDOWN_MS = 90 * 1000;
 const RETRY_DELAY_MS = 30_000;
+const ACTIONS_PER_INTERSTITIAL = 6;
 const ANDROID_INTERSTITIAL_ID = "ca-app-pub-1622329571366129/5309153996";
 const IOS_INTERSTITIAL_ID = "ca-app-pub-1622329571366129/4100014107";
 
@@ -30,6 +31,7 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
   const lastShownAtRef = useRef(0);
   const appActiveRef = useRef(AppState.currentState === "active");
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     safeToShowRef.current = safeToShow;
@@ -45,9 +47,24 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
 
     const showIfEligible = () => {
       const ad = adRef.current;
-      if (!mounted || !ad || !loadedRef.current || showingRef.current || !appActiveRef.current || !safeToShowRef.current || actionsSinceLastAdRef.current < 1) return;
-      if (Date.now() - lastShownAtRef.current < COOLDOWN_MS) {
-        pendingTapRef.current = false;
+      if (
+        !mounted ||
+        !ad ||
+        !loadedRef.current ||
+        showingRef.current ||
+        !appActiveRef.current ||
+        !safeToShowRef.current ||
+        !pendingTapRef.current ||
+        actionsSinceLastAdRef.current < ACTIONS_PER_INTERSTITIAL
+      ) return;
+
+      const cooldownRemaining = COOLDOWN_MS - (Date.now() - lastShownAtRef.current);
+      if (cooldownRemaining > 0) {
+        if (cooldownTimer.current) clearTimeout(cooldownTimer.current);
+        cooldownTimer.current = setTimeout(() => {
+          cooldownTimer.current = null;
+          showIfEligible();
+        }, cooldownRemaining);
         return;
       }
 
@@ -55,10 +72,13 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
       actionsSinceLastAdRef.current = 0;
       showingRef.current = true;
       lastShownAtRef.current = Date.now();
+
       ad.show().catch(error => {
         console.warn("Interstitial ad could not be shown:", error);
         showingRef.current = false;
         loadedRef.current = false;
+        pendingTapRef.current = true;
+        actionsSinceLastAdRef.current = ACTIONS_PER_INTERSTITIAL;
         lastShownAtRef.current = 0;
         ad.load();
       });
@@ -67,21 +87,23 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
     const createInterstitial = () => {
       if (!mounted || adRef.current) return;
       const unitId = Platform.OS === "ios" ? IOS_INTERSTITIAL_ID : ANDROID_INTERSTITIAL_ID;
+      console.info("Creating AdMob interstitial for", Platform.OS, "unit", unitId);
       const ad = InterstitialAd.createForAdRequest(unitId);
       adRef.current = ad;
 
       removeLoaded = ad.addAdEventListener(AdEventType.LOADED, () => {
         loadedRef.current = true;
-        console.info("AdMob interstitial loaded.");
-        if (pendingTapRef.current) showIfEligible();
+        console.info("AdMob interstitial loaded and ready.");
+        showIfEligible();
       });
       removeClosed = ad.addAdEventListener(AdEventType.CLOSED, () => {
+        console.info("AdMob interstitial closed; requesting the next ad.");
         showingRef.current = false;
         loadedRef.current = false;
         if (mounted) ad.load();
       });
       removeError = ad.addAdEventListener(AdEventType.ERROR, error => {
-        console.warn("Interstitial ad failed to load; retrying in 30 seconds:", error);
+        console.warn("AdMob interstitial load/show error:", error);
         loadedRef.current = false;
         showingRef.current = false;
         if (retryTimer.current) clearTimeout(retryTimer.current);
@@ -89,6 +111,7 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
           if (mounted) ad.load();
         }, RETRY_DELAY_MS);
       });
+      console.info("Requesting AdMob interstitial.");
       ad.load();
     };
 
@@ -103,7 +126,7 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
 
     const appStateSubscription = AppState.addEventListener("change", state => {
       appActiveRef.current = state === "active";
-      if (appActiveRef.current && pendingTapRef.current) showIfEligible();
+      if (appActiveRef.current) showIfEligible();
     });
 
     return () => {
@@ -114,7 +137,9 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
       removeClosed();
       removeError();
       if (retryTimer.current) clearTimeout(retryTimer.current);
+      if (cooldownTimer.current) clearTimeout(cooldownTimer.current);
       retryTimer.current = null;
+      cooldownTimer.current = null;
       adRef.current = null;
       loadedRef.current = false;
       pendingTapRef.current = false;
@@ -123,28 +148,40 @@ export default function AdInterstitial({ enabled, safeToShow, trigger }: Props) 
 
   useEffect(() => {
     if (!enabled || Platform.OS === "web" || trigger === 0) return;
-    if (!safeToShowRef.current) return;
 
     actionsSinceLastAdRef.current += 1;
-    if (actionsSinceLastAdRef.current < 1) return;
-    if (Date.now() - lastShownAtRef.current < COOLDOWN_MS) return;
-    pendingTapRef.current = true;
+    if (actionsSinceLastAdRef.current >= ACTIONS_PER_INTERSTITIAL) {
+      pendingTapRef.current = true;
+      console.info(
+        "Interstitial queued after",
+        actionsSinceLastAdRef.current,
+        "user actions."
+      );
+    }
+  }, [enabled, trigger]);
 
-    const ad = adRef.current;
-    if (ad && loadedRef.current) {
-      const now = Date.now();
-      if (now - lastShownAtRef.current >= COOLDOWN_MS && appActiveRef.current && !showingRef.current) {
-        pendingTapRef.current = false;
-        actionsSinceLastAdRef.current = 0;
-        showingRef.current = true;
-        lastShownAtRef.current = now;
-        ad.show().catch(error => {
-          console.warn("Interstitial ad could not be shown:", error);
-          showingRef.current = false;
-          loadedRef.current = false;
-          lastShownAtRef.current = 0;
-          ad.load();
-        });
+  // Re-check eligibility whenever a request is queued or the ad becomes ready.
+  useEffect(() => {
+    if (!enabled || Platform.OS === "web") return;
+    if (pendingTapRef.current && loadedRef.current) {
+      const ad = adRef.current;
+      if (ad && !showingRef.current && appActiveRef.current && safeToShowRef.current) {
+        const cooldownRemaining = COOLDOWN_MS - (Date.now() - lastShownAtRef.current);
+        if (cooldownRemaining <= 0) {
+          pendingTapRef.current = false;
+          actionsSinceLastAdRef.current = 0;
+          showingRef.current = true;
+          lastShownAtRef.current = Date.now();
+          ad.show().catch(error => {
+            console.warn("Interstitial ad could not be shown:", error);
+            showingRef.current = false;
+            loadedRef.current = false;
+            pendingTapRef.current = true;
+            actionsSinceLastAdRef.current = ACTIONS_PER_INTERSTITIAL;
+            lastShownAtRef.current = 0;
+            ad.load();
+          });
+        }
       }
     }
   }, [enabled, trigger]);
