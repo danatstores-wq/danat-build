@@ -620,7 +620,10 @@ export default function App() {
                   {mode === 'professional' && professionalActive && (
                   <Pressable
                     onPress={() => { requestInterstitial(); setSavedCalculation(null); setScreen('building'); }}
-                    style={ui.buildingCard}
+                    style={[
+                      ui.buildingCard,
+                      Platform.OS === 'web' && { height: 105 },
+                    ]}
                   >
                     <ImageBackground
                       source={require("./assets/icons/full-building-calculator.png")}
