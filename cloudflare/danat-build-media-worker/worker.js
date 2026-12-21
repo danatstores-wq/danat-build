@@ -269,11 +269,25 @@ async function handleCampaigns(request, env, adminMode) {
     const edgeCountry = String(request.cf?.country || "").toUpperCase();
     const country = requestedCountry || edgeCountry;
     const now = Date.now();
-    const campaigns = manifest.campaigns.filter((item) =>
-      item && (item.countryCode === "WORLD" || (COUNTRIES.has(country) && item.countryCode === country)) && item.status === "active" &&
+    const activeCampaigns = manifest.campaigns.filter((item) =>
+      item && item.status === "active" &&
       Date.parse(item.startsAt) <= now && Date.parse(item.endsAt) >= now
     );
-    return json({ version: 1, countryCode: country || null, campaigns }, 200, { "Cache-Control": "public, max-age=60" });
+    // Keep worldwide Home Ads separate from country campaigns so clients
+    // can never accidentally discard them while filtering by visitor country.
+    const homeAds = activeCampaigns.filter((item) =>
+      item.placement === "home" && item.countryCode === "WORLD"
+    );
+    const campaigns = activeCampaigns.filter((item) =>
+      item.placement !== "home" && item.countryCode !== "WORLD" &&
+      COUNTRIES.has(country) && item.countryCode === country
+    );
+    return json({
+      version: 1,
+      countryCode: country || null,
+      campaigns,
+      homeAds,
+    }, 200, { "Cache-Control": "public, max-age=60" });
   }
 
   if (!adminMode || request.method !== "PUT") return json({ error: "Method not allowed" }, 405);
