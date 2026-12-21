@@ -15,6 +15,7 @@ type Campaign = {
   endsAt: string;
   status: 'active' | 'paused';
   displayDurationSeconds: number;
+  placement?: 'country' | 'home';
 };
 
 const WORKER = 'https://danat-build-media-worker.danatstores.workers.dev';
@@ -33,6 +34,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
 }) {
   const [items, setItems] = useState<Campaign[]>([]);
   const [countryCode, setCountryCode] = useState('KW');
+  const [placement, setPlacement] = useState<'country' | 'home'>('country');
   const [advertiserName, setAdvertiserName] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [clickUrl, setClickUrl] = useState('');
@@ -101,7 +103,8 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       const token = await getToken();
       const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1];
       const safeName = fileName.replace(/[^A-Za-z0-9._-]/g, '-').slice(-48) || 'banner';
-      const objectKey = `ads/${countryCode}/banner-${Date.now()}-${safeName}.${extension}`;
+      const objectFolder = placement === 'home' ? 'WORLD' : countryCode;
+      const objectKey = `ads/${objectFolder}/banner-${Date.now()}-${safeName}.${extension}`;
       const result = await request(`/v1/${APP_ID}/objects/${objectKey}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': mimeType },
@@ -201,9 +204,10 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
 
     const startIso = start.toISOString();
     const endIso = end.toISOString();
-    const id = `danat-${countryCode}-${Date.now()}`;
+    const campaignCountry = placement === 'home' ? 'WORLD' : countryCode;
+    const id = `danat-${campaignCountry}-${Date.now()}`;
     const campaign: Campaign = {
-      id, countryCode, advertiserName: advertiserName.trim(), mediaType: 'image',
+      id, countryCode: campaignCountry, placement, advertiserName: advertiserName.trim(), mediaType: 'image',
       mediaUrl: imageUrl.trim(), destinationUrl: normalizedDestination,
       startsAt: startIso, endsAt: endIso, status: 'active',
       displayDurationSeconds: 6,
@@ -214,6 +218,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       await saveManifest([...items, campaign]);
       setAdvertiserName('');
       setImageUrl('');
+      setPlacement('country');
       setClickUrl('');
       await load();
       const message = t('Campaign created.', 'تم إنشاء الحملة.', 'Campagne créée.');
@@ -279,18 +284,24 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 50 }}>
       <Pressable onPress={onBack}><Text style={{ color: '#E9B85D', fontSize: 16, marginBottom: 18 }}>‹ {t('Back', 'عودة', 'Retour')}</Text></Pressable>
       <Text style={{ color: '#E9B85D', fontSize: 22, fontWeight: '900' }}>{t('DIRECT ADVERTISERS', 'الإعلانات المباشرة', 'ANNONCEURS DIRECTS')}</Text>
-      <Text style={{ color: '#ccc', marginTop: 7, lineHeight: 19 }}>{t('Manage sponsored image campaigns by country. Banners are stored in the shared Danat R2 bucket.', 'أدر حملات الصور الإعلانية حسب الدولة. تُحفظ الصور في مساحة Danat R2 المشتركة.', 'Gérez les campagnes d’images sponsorisées par pays. Les bannières sont stockées dans le compartiment R2 partagé de Danat.')}</Text>
+      <Text style={{ color: '#ccc', marginTop: 7, lineHeight: 19 }}>{t('Manage country-targeted campaigns or a worldwide Home Ad. Banners are stored in the shared Danat R2 bucket.', 'أدر حملات الصور الإعلانية حسب الدولة. تُحفظ الصور في مساحة Danat R2 المشتركة.', 'Gérez les campagnes d’images sponsorisées par pays. Les bannières sont stockées dans le compartiment R2 partagé de Danat.')}</Text>
 
       <Text style={{ color: '#E9B85D', fontWeight: '900', marginTop: 20 }}>{t('TARGET COUNTRY', 'الدولة المستهدفة', 'PAYS CIBLE')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 }}>
         {countries.map(country => <Pressable key={country.code} onPress={() => {
-          if (country.code !== countryCode) setImageUrl('');
+          if (country.code !== countryCode || placement !== 'country') setImageUrl('');
+          setPlacement('country');
           setCountryCode(country.code);
         }}
           style={{ padding: 10, borderRadius: 9, borderWidth: 1, borderColor: countryCode === country.code ? '#E9B85D' : '#555', backgroundColor: countryCode === country.code ? '#4a3920' : '#222831' }}>
           <Text style={{ color: '#fff', fontWeight: '800' }}>{country.name} ({country.code})</Text>
         </Pressable>)}
+        <Pressable onPress={() => { if (placement !== 'home') setImageUrl(''); setPlacement('home'); }}
+          style={{ padding: 10, borderRadius: 9, borderWidth: 2, borderColor: placement === 'home' ? '#E9B85D' : '#777', backgroundColor: placement === 'home' ? '#4a3920' : '#222831' }}>
+          <Text style={{ color: '#fff', fontWeight: '900' }}>🌍 {t('HOME AD · WORLDWIDE', 'إعلان الصفحة الرئيسية · عالمي', 'PUBLICITÉ ACCUEIL · MONDIALE')}</Text>
+        </Pressable>
       </View>
+      {placement === 'home' && <Text style={{ color: '#7fd49b', fontWeight: '800', marginTop: 10 }}>{t('Worldwide placement selected — shown to users in every country.', 'تم اختيار العرض العالمي — يظهر للمستخدمين في جميع الدول.', 'Diffusion mondiale sélectionnée — visible dans tous les pays.')}</Text>}
       {field(t('Company name', 'اسم الشركة', 'Nom de l’entreprise'), advertiserName, setAdvertiserName, 'ABC Building Materials')}
       <Text style={{ color: '#E9B85D', fontWeight: '800', marginTop: 14, marginBottom: 7 }}>{t('BANNER IMAGE', 'صورة الإعلان', 'IMAGE DE LA BANNIÈRE')}</Text>
       <Pressable disabled={uploading} onPress={uploadBanner} style={{ backgroundColor: '#303943', borderColor: '#E9B85D', borderWidth: 1, borderRadius: 10, padding: 14, alignItems: 'center', opacity: uploading ? 0.6 : 1 }}>
@@ -310,9 +321,9 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
       <Text style={{ color: '#E9B85D', fontWeight: '900', marginTop: 26, marginBottom: 10 }}>{t('EXISTING CAMPAIGNS', 'الحملات الحالية', 'CAMPAGNES EXISTANTES')}</Text>
       {loading ? <Text style={{ color: '#aaa' }}>{t('Loading…', 'جارٍ التحميل…', 'Chargement…')}</Text> :
         items.length === 0 ? <Text style={{ color: '#aaa' }}>{t('No campaigns yet.', 'لا توجد حملات بعد.', 'Aucune campagne pour le moment.')}</Text> :
-        items.filter(item => item.countryCode === countryCode).map(item => (
+        items.filter(item => placement === 'home' ? (item.placement === 'home' || item.countryCode === 'WORLD') : item.countryCode === countryCode && item.countryCode !== 'WORLD').map(item => (
           <View key={item.id} style={{ backgroundColor: '#1b2229', borderColor: '#655235', borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 9 }}>
-            <Text style={{ color: '#fff', fontWeight: '900' }}>{item.advertiserName} · {item.countryCode}</Text>
+            <Text style={{ color: '#fff', fontWeight: '900' }}>{item.advertiserName} · {((item.placement === 'home' || item.countryCode === 'WORLD') ? 'HOME AD · WORLDWIDE' : item.countryCode)}</Text>
             <Text style={{ color: '#bbb', marginTop: 4 }}>{new Date(item.startsAt).toLocaleDateString()} – {new Date(item.endsAt).toLocaleDateString()} · {item.displayDurationSeconds}s</Text>
             <Text style={{ color: item.status === 'active' ? '#7fd49b' : '#e2a66b', marginTop: 4 }}>{item.status.toUpperCase()}</Text>
             <View style={{ flexDirection: 'row', gap: 18, marginTop: 10 }}>
