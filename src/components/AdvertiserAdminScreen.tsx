@@ -169,12 +169,31 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
   const save = async () => {
     const start = new Date(startsAt + 'T00:00:00');
     const end = new Date(endsAt + 'T23:59:59.999');
+    const rawDestination = clickUrl.trim();
+    let normalizedDestination = '';
+    if (rawDestination) {
+      try {
+        const candidate = /^https?:\/\//i.test(rawDestination)
+          ? rawDestination.replace(/^http:\/\//i, 'https://')
+          : 'https://' + rawDestination;
+        const parsed = new URL(candidate);
+        if (parsed.protocol !== 'https:' || !parsed.hostname.includes('.')) throw new Error('invalid');
+        normalizedDestination = parsed.toString();
+      } catch {
+        const message = t('Enter a valid website address, or leave the destination URL empty.',
+          'أدخل عنوان موقع إلكتروني صحيحاً أو اترك رابط الوجهة فارغاً.',
+          'Saisissez une adresse de site valide ou laissez le champ de destination vide.');
+        if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
+        else Alert.alert(t('Check destination URL', 'تحقق من رابط الوجهة', 'Vérifiez l’URL'), message);
+        return;
+      }
+    }
+
     if (!advertiserName.trim() || !/^https:\/\//i.test(imageUrl.trim()) ||
-        (clickUrl.trim() !== '' && !/^https:\/\//i.test(clickUrl.trim())) ||
         !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
-      const message = t('Enter the advertiser, uploaded banner, an optional HTTPS destination URL, and valid dates.',
-        'أدخل اسم المعلن وصورة الإعلان ورابط الوجهة الاختياري بصيغة HTTPS وتواريخ صحيحة.',
-        'Saisissez l’annonceur, la bannière, une URL de destination HTTPS facultative et des dates valides.');
+      const message = t('Enter the advertiser, uploaded banner, and valid dates. The destination URL is optional.',
+        'أدخل اسم المعلن وصورة الإعلان وتواريخ صحيحة. رابط الوجهة اختياري.',
+        'Saisissez l’annonceur, la bannière et des dates valides. L’URL de destination est facultative.');
       if (Platform.OS === 'web') (globalThis as typeof globalThis & { alert?: (text: string) => void }).alert?.(message);
       else Alert.alert(t('Check campaign details', 'تحقق من بيانات الحملة', 'Vérifiez les détails'), message);
       return;
@@ -185,7 +204,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
     const id = `danat-${countryCode}-${Date.now()}`;
     const campaign: Campaign = {
       id, countryCode, advertiserName: advertiserName.trim(), mediaType: 'image',
-      mediaUrl: imageUrl.trim(), destinationUrl: clickUrl.trim(),
+      mediaUrl: imageUrl.trim(), destinationUrl: normalizedDestination,
       startsAt: startIso, endsAt: endIso, status: 'active',
       displayDurationSeconds: 6,
     };
