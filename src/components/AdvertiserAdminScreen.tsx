@@ -293,7 +293,7 @@ export default function AdvertiserAdminScreen({ language, theme, onBack }: {
           setPlacement('country');
           setCountryCode(country.code);
         }}
-          style={{ padding: 10, borderRadius: 9, borderWidth: 1, borderColor: countryCode === country.code ? '#E9B85D' : '#555', backgroundColor: countryCode === country.code ? '#4a3920' : '#222831' }}>
+          style={{ padding: 10, borderRadius: 9, borderWidth: 1, borderColor: placement === 'country' && countryCode === country.code ? '#E9B85D' : '#555', backgroundColor: placement === 'country' && countryCode === country.code ? '#4a3920' : '#222831' }}>
           <Text style={{ color: '#fff', fontWeight: '800' }}>{country.name} ({country.code})</Text>
         </Pressable>)}
         <Pressable onPress={() => { if (placement !== 'home') setImageUrl(''); setPlacement('home'); }}
