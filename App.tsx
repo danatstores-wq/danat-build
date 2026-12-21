@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   SafeAreaView,
@@ -13,6 +13,7 @@ import {
   Platform,
   ImageStyle,
   Linking,
+  Modal,
 } from 'react-native';
 
 import CalculatorScreen from './src/components/CalculatorScreen';
@@ -30,7 +31,7 @@ import { SavedCalculation, mergeGuestProjectsIntoUser } from './src/storage/loca
 import { AppTheme, getThemedStyles } from './src/theme';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './src/firebase';
-import { DirectCountryAd, getActiveCountryAd } from './src/ads/directCountryAds';
+import { DirectCountryAd, getActiveCountryAd, getActiveHomeAd } from './src/ads/directCountryAds';
 
 type Language = 'en' | 'ar' | 'fr';
 type Screen = 'welcome' | 'auth' | 'home' | 'calculator' | 'building' | 'measurements' | 'measurementTool' | 'favorites' | 'menu' | 'profile' | 'about' | 'guide' | 'settings' | 'projects' | 'contact' | 'advertisers';
@@ -127,6 +128,9 @@ export default function App() {
   const [isAdvertiserAdmin, setIsAdvertiserAdmin] = useState(false);
   const [isGuest, setIsGuest] = useState(false);
   const [countryAd, setCountryAd] = useState<DirectCountryAd | null>(null);
+  const [homeAd, setHomeAd] = useState<DirectCountryAd | null>(null);
+  const [homeAdVisible, setHomeAdVisible] = useState(false);
+  const homeAdPresentedRef = useRef(false);
 
   const requestInterstitial = () => setAdTrigger(value => value + 1);
 
@@ -157,17 +161,18 @@ export default function App() {
   useEffect(() => {
     if (internetStatus !== 'online') {
       setCountryAd(null);
+      setHomeAd(null);
       return;
     }
 
     let mounted = true;
     const loadCountryAd = async () => {
       try {
-        const ad = await getActiveCountryAd();
-        if (mounted) setCountryAd(ad);
+        const [ad, worldwideAd] = await Promise.all([getActiveCountryAd(), getActiveHomeAd()]);
+        if (mounted) { setCountryAd(ad); setHomeAd(worldwideAd); }
       } catch (error) {
         console.warn('Could not load country-sponsored campaign:', error);
-        if (mounted) setCountryAd(null);
+        if (mounted) { setCountryAd(null); setHomeAd(null); }
       }
     };
 
@@ -232,6 +237,18 @@ export default function App() {
 
     return () => unsubscribeAuth();
   }, []);
+
+  useEffect(() => {
+    if (screen !== 'home' || !homeAd || homeAdPresentedRef.current) return;
+    homeAdPresentedRef.current = true;
+    setHomeAdVisible(true);
+  }, [screen, homeAd]);
+
+  useEffect(() => {
+    if (!homeAdVisible || !homeAd) return;
+    const timer = setTimeout(() => setHomeAdVisible(false), Math.max(1, homeAd.displayDurationSeconds) * 1000);
+    return () => clearTimeout(timer);
+  }, [homeAdVisible, homeAd]);
 
   useEffect(() => {
     if (!settingsLoaded) return;
@@ -1238,6 +1255,40 @@ export default function App() {
             </View>
           </View>
         )}
+        <Modal
+          visible={homeAdVisible && !!homeAd}
+          transparent={false}
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => setHomeAdVisible(false)}
+        >
+          <View style={{ flex: 1, backgroundColor: '#080B0E', paddingTop: Platform.OS === 'android' ? 28 : 12 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 }}>
+              <View>
+                <Text style={{ color: GOLD, fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>SPONSORED · WORLDWIDE</Text>
+                <Text style={{ color: '#fff', fontSize: 15, fontWeight: '800', marginTop: 4 }}>{homeAd?.advertiserName}</Text>
+              </View>
+              <Pressable onPress={() => setHomeAdVisible(false)} accessibilityRole="button" accessibilityLabel="Close Home Ad">
+                <Text style={{ color: '#fff', fontSize: 28, paddingHorizontal: 8 }}>×</Text>
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 12, paddingBottom: 18 }}>
+              {!!homeAd?.imageUrl && (
+                <Pressable onPress={() => {
+                  const url = homeAd?.clickUrl;
+                  if (url) Linking.openURL(url).catch(error => console.warn('Could not open Home Ad destination:', error));
+                  setHomeAdVisible(false);
+                }} accessibilityRole={homeAd?.clickUrl ? 'link' : 'image'} accessibilityLabel={'Worldwide sponsored advertisement from ' + homeAd?.advertiserName} style={{ width: '100%' }}>
+                  <Image source={{ uri: homeAd.imageUrl }} resizeMode="cover" style={{ width: '100%', height: 760, borderRadius: 12, backgroundColor: '#252a30' }} />
+                </Pressable>
+              )}
+              <Pressable onPress={() => setHomeAdVisible(false)} style={{ backgroundColor: GOLD, borderRadius: 11, padding: 14, marginTop: 14, width: '100%', alignItems: 'center' }}>
+                <Text style={{ color: '#17110A', fontWeight: '900' }}>CONTINUE TO DANAT BUILD</Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </Modal>
+
         {internetStatus !== 'online' && (
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, elevation: 30, backgroundColor: '#080B0E', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
             <Text style={{ color: GOLD, fontSize: 24, fontWeight: '900', textAlign: 'center', marginBottom: 14 }}>DANAT BUILD</Text>
