@@ -1838,7 +1838,7 @@ export default function BuildingCalculatorScreen({
               accessibilityRole="link"
               accessibilityLabel="Open advertiser website"
             >
-              <Image source={{ uri: sponsoredCountryAd.imageUrl }} resizeMode="cover" style={{ width: '100%', height: 380, borderRadius: 12, backgroundColor: '#252a30' }} />
+              <Image source={{ uri: sponsoredCountryAd.imageUrl }} resizeMode="cover" style={{ width: '100%', height: 760, borderRadius: 12, backgroundColor: '#252a30' }} />
             </Pressable>
           )}
           <Text style={{ color: '#fff', fontSize: 18, fontWeight: '900', marginTop: 13, textAlign: 'center' }}>{sponsoredCountryAd?.advertiserName}</Text>
