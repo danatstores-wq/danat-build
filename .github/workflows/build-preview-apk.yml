@@ -1,5 +1,5 @@
 name: Build Danat Build signed Android APK and AAB
-# Manual release build and automatic rebuild when this workflow is updated on main.
+# Manual release build; selected app-source changes on main trigger a rebuild.
 
 on:
   workflow_dispatch:
@@ -49,6 +49,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install --clean
+
       - name: Validate and restore Android signing keystore
         shell: bash
         env:
@@ -81,12 +87,6 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD
-
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Generate native Android project
-        run: npx expo prebuild --platform android --no-install --clean
 
       - name: Configure release signing
         shell: bash
