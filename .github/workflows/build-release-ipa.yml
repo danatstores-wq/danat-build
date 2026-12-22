@@ -1,4 +1,5 @@
 name: Build and Upload Danat Build iOS IPA
+# Triggered for the December 22, 2026 TestFlight release build.
 
 on:
   workflow_dispatch:
