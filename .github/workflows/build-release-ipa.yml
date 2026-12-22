@@ -95,9 +95,13 @@ jobs:
         run: |
           set -euo pipefail
           KEY_PATH="$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          TRANSPORTER_KEY_DIR="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$TRANSPORTER_KEY_DIR"
           printf '%s' "$APP_STORE_CONNECT_API_PRIVATE_KEY" > "$KEY_PATH"
           chmod 600 "$KEY_PATH"
-          echo "App Store Connect key file prepared."
+          cp "$KEY_PATH" "$TRANSPORTER_KEY_DIR/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          chmod 600 "$TRANSPORTER_KEY_DIR/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          echo "App Store Connect key prepared for Xcode and Transporter."
 
       - name: Verify App Store Connect API authentication
         shell: bash
@@ -256,4 +260,5 @@ jobs:
         shell: bash
         run: |
           rm -f "$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
           rm -rf "$RUNNER_TEMP/DanatBuild.xcarchive" "$RUNNER_TEMP/ipa-export" "$RUNNER_TEMP/ExportOptions.plist"
