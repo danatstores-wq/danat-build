@@ -1,5 +1,5 @@
 name: Build and Upload Danat Build iOS IPA
-# Triggered for the December 22, 2026 TestFlight release build.
+# Manually dispatched signed TestFlight release workflow.
 
 on:
   workflow_dispatch:
@@ -176,6 +176,8 @@ jobs:
 
       - name: Create App Store export options
         shell: bash
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
