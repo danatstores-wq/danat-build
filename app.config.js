@@ -26,6 +26,10 @@ module.exports = ({ config }) => {
     },
     android: {
       ...(config.android || {}),
+      blockedPermissions: [
+        ...((config.android?.blockedPermissions) || []),
+        "android.permission.ACTIVITY_RECOGNITION",
+      ],
       adaptiveIcon: {
         ...(config.android?.adaptiveIcon || {}),
         foregroundImage: "./assets/branding/Luxury Gold Construction Emblem.png",
