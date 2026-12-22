@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.danatstore.danatbuild"
     },
     "android": {
-      "package": "com.danatstore.danatbuild"
+      "package": "com.danatstore.danatbuild",
+      "versionCode": 2
     },
     "plugins": [
       [
