@@ -8,7 +8,6 @@ on:
       - 'firestore.rules'
       - 'firebase.json'
       - 'storage.rules'
-      - '.github/workflows/deploy-firebase.yml'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -41,4 +42,4 @@ jobs:
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
       - name: Deploy Firestore rules
-        run: firebase deploy --project danat-build --only firestore:rules --non-interactive
+        run: firebase deploy --project danat-build --only firestore:rules,storage --non-interactive
