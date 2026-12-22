@@ -18,6 +18,11 @@ module.exports = ({ config }) => {
       ...(config.ios || {}),
       deploymentTarget: "15.0",
       supportsTablet: false,
+      infoPlist: {
+        ...(config.ios?.infoPlist || {}),
+        NSLocationWhenInUseUsageDescription:
+          "Danat Build does not use your location. This description is included because an integrated component references iOS location services; location access is not needed for construction measurements.",
+      },
     },
     android: {
       ...(config.android || {}),
