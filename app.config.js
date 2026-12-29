@@ -16,6 +16,7 @@ module.exports = ({ config }) => {
     icon: "./assets/branding/Luxury Gold Construction Emblem.png",
     ios: {
       ...(config.ios || {}),
+      buildNumber: "5",
       deploymentTarget: "15.0",
       supportsTablet: false,
       infoPlist: {
