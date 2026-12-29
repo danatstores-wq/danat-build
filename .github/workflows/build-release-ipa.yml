@@ -1,5 +1,5 @@
 name: Build and Upload Danat Build iOS IPA
-# Manually dispatched signed TestFlight release workflow.
+# Signed TestFlight release workflow; this commit intentionally starts build 5.
 
 on:
   workflow_dispatch:
