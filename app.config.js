@@ -46,6 +46,7 @@ module.exports = ({ config }) => {
     },
     plugins: [
       ...plugins,
+      "./plugins/with-pod-deployment-target",
       ["expo-image-picker", {
         photosPermission: "Danat Build lets you choose a banner image for a direct advertising campaign.",
       }],
